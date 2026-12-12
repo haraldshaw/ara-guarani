@@ -127,9 +127,9 @@
     }
     .leaflet-bar a:hover { background: #143850 !important; color: #66e4cd !important; }
     .leaflet-control-layers {
-      background: rgba(10, 31, 46, 0.96) !important; color: #e8f3f7 !important;
+      background: rgba(10, 31, 46, 0.99) !important; color: #e8f3f7 !important;
       border: 1px solid #254b65 !important; border-radius: 8px !important;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55) !important;
     }
     .leaflet-control-layers-toggle {
       background-color: #0b2131 !important; background-image: none !important;
@@ -201,10 +201,11 @@
       tr.box-row td { padding: 4px 2.5px; font-size: 10.5px; }
       .leaflet-bar a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 20px !important; }
       .leaflet-control-layers-toggle { min-height: 44px; padding: 10px 14px !important; font-size: 13px; }
+      .leaflet-top.leaflet-right:has(.leaflet-control-layers-expanded) { z-index: 1300 !important; }
       .leaflet-control-layers-expanded {
         position: fixed !important; top: 10px !important; left: 10px !important; right: 10px !important;
         margin: 0 !important; max-width: none !important; max-height: calc(100dvh - 20px) !important;
-        z-index: 1200 !important; padding: 12px 14px !important;
+        z-index: 1300 !important; padding: 12px 14px !important;
         display: flex !important; flex-direction: column !important;
       }
       .leaflet-control-layers-expanded .layers-close-bar { display: flex !important; }
@@ -622,6 +623,20 @@
           layersCtrl.collapse();
         });
       }
+      // Keep mobile layers drawer stacking context strictly above .leaflet-bottom attribution bar
+      const origExpand = layersCtrl.expand.bind(layersCtrl);
+      const origCollapse = layersCtrl.collapse.bind(layersCtrl);
+      layersCtrl.expand = function() {
+        const res = origExpand();
+        if (this._container && this._container.parentElement) this._container.parentElement.style.zIndex = '1300';
+        return res;
+      };
+      layersCtrl.collapse = function() {
+        const res = origCollapse();
+        if (this._container && this._container.parentElement) this._container.parentElement.style.zIndex = '';
+        return res;
+      };
+
       // Localize Leaflet built-in English control labels to Spanish
       const zIn = mapEl.querySelector('.leaflet-control-zoom-in');
       const zOut = mapEl.querySelector('.leaflet-control-zoom-out');
