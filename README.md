@@ -4,7 +4,7 @@ El **15 de octubre de 1958**, el buque de salvamento de la Armada Argentina **AR
 
 Sesenta y ocho años después, el pecio continúa sin localizarse. Este repositorio presenta la primera **reconstrucción cuantitativa, abierta y reproducible** del naufragio —inspirada en el rigor verificable de [byrohan/Vetamore](https://github.com/byrohan/Vetamore)— cruzando **18 datasets científicos públicos** (sellados con SHA-256 en [results/sources.sha256](results/sources.sha256)) con evidencia documental primaria de octubre de 1958.
 
-> **Alcance honesto:** a diferencia del caso *SS Vedamore* (donde el catálogo público irlandés INFOMAR ya contenía un eco multihaz de 140 m sin identificar), en el corredor prioritario del *ARA Guaraní* el fondo marino más probable **aún no cuenta con batimetría multihaz pública de alta resolución**. Este estudio **no afirma haber hallado el pecio**, sino que resuelve cuatro incógnitas clave del registro histórico, cuantifica la distribución bayesiana del casco sin circularidad y entrega un **plan de búsqueda por sonar AUV/MBES listo para expedición** (`GeoJSON`, `GPX` y [mapa táctico interactivo](results/tactical_map.html)).
+> **Alcance honesto:** a diferencia del caso *SS Vedamore* (donde el catálogo público irlandés INFOMAR ya contenía un eco multihaz de 140 m sin identificar), en el corredor prioritario del *ARA Guaraní* el fondo marino más probable **aún no cuenta con batimetría multihaz pública de alta resolución**. Este estudio **no afirma haber hallado el pecio**, sino que resuelve cuatro incógnitas clave del registro histórico, cuantifica la distribución bayesiana del casco sin circularidad y entrega un **plan de búsqueda por sonar AUV/MBES listo para expedición** (`GeoJSON`, `GPX` y [mapa táctico interactivo en vivo](https://haraldshaw.github.io/ara-guarani/)).
 
 ---
 
@@ -69,7 +69,7 @@ Ver las 10 filas completas de sensibilidad en [results/sensitivity_matrix.csv](r
 | **Tier 3** | `-55,0559°, -65,6136°` | `135 – 207 – 257 m` | `1,1°` | `21,2 km²` | `6,2%` | `0,90` | **5,6%** | `11,9 h` | `2,9 h` | `0,0%` |
 | **TOTAL** | Plataforma Cabo Hall–CBS | `106 – 340 m` | `1,1°–1,5°` | **`84,9 km²`** | **`33,7%`** | **`0,90`** | **`30,4%`** | **`47,7 h`** | **`12,1 h`** | **`0,0%`** |
 
-- **Entregables operativos:** [priority_sonar_boxes.csv](results/priority_sonar_boxes.csv) · [priority_sonar_boxes.geojson](results/priority_sonar_boxes.geojson) · [survey_tracks_tier1.geojson](results/survey_tracks_tier1.geojson) (49 líneas paralelas a isobatas espaciadas 240 m) · [survey_waypoints_tier1.gpx](results/survey_waypoints_tier1.gpx) · [tactical_map.html](results/tactical_map.html) (mapa interactivo con capas conmutables).
+- **Entregables operativos:** [priority_sonar_boxes.csv](results/priority_sonar_boxes.csv) · [priority_sonar_boxes.geojson](results/priority_sonar_boxes.geojson) · [survey_tracks_tier1.geojson](results/survey_tracks_tier1.geojson) (49 líneas paralelas a isobatas espaciadas 240 m) · [survey_waypoints_tier1.gpx](results/survey_waypoints_tier1.gpx) · [mapa táctico interactivo en vivo](https://haraldshaw.github.io/ara-guarani/) ([tactical_map.html](results/tactical_map.html) local, con capas conmutables).
 
 ---
 
