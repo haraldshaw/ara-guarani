@@ -240,6 +240,10 @@ def test_tactical_map_generates_valid_html(tmp_path: Path):
     assert "drifterLayer.setStyle(drifterStyle)" in content
     assert "Posición B.N.P. 62/919 (con prior)" in content
     assert "kpi-mb90" in content
+    assert "keyboard: false" in content
+    assert "offline-mode" in content
+    assert "activeScenarioCode" in content
+    assert "Acercar mapa" in content
     assert "Isobata Coast" not in content
     assert "Consensus Physics MAP" not in content
     assert "Isla Nueva (centroid)" not in content

@@ -96,10 +96,10 @@ SPANISH_LANDMARK_DISPLAY: dict[str, dict[str, Any]] = {
     "estrecho_le_maire": {
         "name": "Estrecho de Le Maire",
         "permanent": True,
-        "min_zoom": 7,
-        "anchor": [116, 8],
-        "lat_override": -54.88,
-        "lon_override": -65.10,
+        "min_zoom": 9,
+        "anchor": [126, 10],
+        "lat_override": -54.83,
+        "lon_override": -65.16,
     },
     "bahia_franklin": {"name": "Bahía Franklin", "permanent": False, "min_zoom": 10, "anchor": [-6, 12]},
     "isla_de_los_estados_e": {
@@ -318,8 +318,8 @@ def _seamless_dark_bathy_mosaic_png(
     coast[:, 1:] |= ocean[:, 1:] != ocean[:, :-1]
     rgb[coast] = [0.72, 0.67, 0.58]
 
-    # Smooth 28-px cosine alpha feather on outer mosaic edges so it melts cleanly into outer Esri dark tiles
-    edge_px = 28
+    # Smooth 42-px cosine alpha feather on outer mosaic edges so it melts softly into outer Esri dark tiles
+    edge_px = 42
     ry = np.minimum(np.arange(out_h), np.arange(out_h)[::-1])
     rx = np.minimum(np.arange(out_width), np.arange(out_width)[::-1])
     fy = 0.5 * (1.0 - np.cos(np.pi * np.clip(ry / edge_px, 0.0, 1.0)))
@@ -591,7 +591,7 @@ def build_tactical_map(
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ARA Guaraní (R-7, 1958) · Mapa Táctico Bayesiano y Plan de Sonar</title>
   <meta name="description" content="{meta_desc}" />
-  <link rel="canonical" href="{SITE_BASE_URL}/results/tactical_map.html" />
+  <link rel="canonical" href="{SITE_BASE_URL}/" />
   <link rel="icon" type="image/svg+xml" href="{FAVICON_DATA_URI}" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="ARA Guaraní (R-7, 1958) · Mapa Táctico Bayesiano y Plan de Sonar" />
@@ -627,6 +627,9 @@ def build_tactical_map(
     main.map-wrap {{ flex: 1; display: flex; min-width: 0; min-height: 0; }}
     #map {{ flex: 1; background: #051624; min-height: 360px; position: relative; }}
     #map.light-basemap {{ background: #cfe2ec; }}
+    #map.offline-mode {{ height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; }}
+    body.offline-mode tr.box-row {{ cursor: default; }}
+    body.offline-mode tr.box-row:hover {{ background: transparent; }}
     aside.sidebar {{
       width: 420px; max-width: 44vw; background: #0a1f2e; border-left: 1px solid #1e3b4e;
       overflow-y: auto; padding: 12px 14px 18px; font-size: 12.5px; line-height: 1.45;
@@ -702,7 +705,7 @@ def build_tactical_map(
     abbr {{ text-decoration: underline dotted #66e4cd; cursor: help; }}
 
     /* Dark naval Leaflet controls & popups */
-    .dark-ocean-tiles {{ filter: invert(1) hue-rotate(188deg) brightness(0.50) contrast(1.08) saturate(0.85); }}
+    .dark-ocean-tiles {{ filter: invert(1) hue-rotate(188deg) brightness(0.60) contrast(1.02) saturate(0.95); }}
     .leaflet-popup-pane {{ z-index: 1050 !important; }}
     .leaflet-bar a {{
       background: #0b2131 !important; color: #e8f3f7 !important; border-color: #244a63 !important;
@@ -727,13 +730,13 @@ def build_tactical_map(
     }}
     .leaflet-control-layers-expanded .leaflet-control-layers-toggle {{ display: none !important; }}
     .layers-close-bar {{
-      display: none; justify-content: space-between; align-items: center;
-      margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid #244a63;
-      font-size: 12.5px; font-weight: 700; color: #66e4cd;
+      display: none; justify-content: space-between; align-items: center; flex-shrink: 0;
+      margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #244a63;
+      font-size: 13px; font-weight: 700; color: #66e4cd;
     }}
     .layers-close-btn {{
       background: #143850; color: #eef4f6; border: 1px solid #2f6180; border-radius: 6px;
-      padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; min-height: 36px;
+      padding: 8px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; min-height: 44px; min-width: 92px;
     }}
     .leaflet-control-layers-list label {{
       display: flex; align-items: center; gap: 8px; padding: 3px 2px; font-size: 12px; cursor: pointer;
@@ -785,15 +788,28 @@ def build_tactical_map(
       .leaflet-bar a {{ width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 20px !important; }}
       .leaflet-control-layers-toggle {{ min-height: 44px; padding: 10px 14px !important; font-size: 13px; }}
       .leaflet-control-layers-expanded {{
-        position: fixed !important; top: 54px !important; left: 10px !important; right: 10px !important;
-        max-width: none !important; max-height: calc(100dvh - 68px) !important; z-index: 1200 !important;
-        padding: 12px 16px !important;
+        position: fixed !important; top: 10px !important; left: 10px !important; right: 10px !important;
+        margin: 0 !important; max-width: none !important; max-height: calc(100dvh - 20px) !important;
+        z-index: 1200 !important; padding: 12px 14px !important;
+        display: flex !important; flex-direction: column !important;
       }}
-      .leaflet-control-layers-expanded .layers-close-bar {{ display: flex; }}
-      .leaflet-control-layers-list label {{ min-height: 44px; padding: 6px 2px; font-size: 13px; }}
+      .leaflet-control-layers-expanded .layers-close-bar {{ display: flex !important; }}
+      .leaflet-control-layers-expanded .leaflet-control-layers-list {{
+        height: auto !important; max-height: calc(100dvh - 96px) !important;
+        overflow-y: auto !important; padding-right: 4px !important;
+      }}
+      .leaflet-control-layers-list label {{ min-height: 44px; padding: 4px 2px; font-size: 13px; }}
       .leaflet-control-layers-list input {{ width: 20px; height: 20px; }}
       .leaflet-popup-close-button {{ width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 22px !important; }}
       .leaflet-popup-content {{ margin: 10px 42px 10px 12px !important; font-size: 11.5px; }}
+    }}
+    @media (max-width: 420px) {{
+      th, td {{ padding: 4px 1.5px; }}
+      th {{ font-size: 9.5px; }}
+      tr.box-row td {{ padding: 4px 1.5px; font-size: 10px; }}
+      .tier-btn {{ padding: 6px 2px; }}
+      .tier-name {{ font-size: 10.5px; }}
+      .tier-coord {{ font-size: 8.6px; }}
     }}
   </style>
 </head>
@@ -826,7 +842,7 @@ def build_tactical_map(
         <button type="button" class="scen-btn" data-scen="B" aria-pressed="false">Deriva (B)</button>
         <button type="button" class="scen-btn" data-scen="D" aria-pressed="false">+ B.N.P. (D)</button>
       </div>
-      <div class="scen-caption" id="scen-caption">{scenario_meta['C']['name']} · Área 90% <abbr title="Región de Máxima Densidad Posterior">HPD</abbr>: {scenario_meta['C']['hpd90_km2']}</div>
+      <div class="scen-caption" id="scen-caption" aria-live="polite">{scenario_meta['C']['name']} · Área 90% <abbr title="Región de Máxima Densidad Posterior">HPD</abbr>: {scenario_meta['C']['hpd90_km2']}</div>
 
       <div class="slider-row">
         <label for="heat-opacity">Opacidad calor:</label>
@@ -845,11 +861,11 @@ def build_tactical_map(
           <thead>
             <tr>
               <th>Tier / Centro</th>
-              <th>Prof. (m)</th>
+              <th><abbr title="Profundidad mínima–máxima en metros">Prof.</abbr></th>
               <th>km²</th>
               <th><abbr title="Probabilidad de Contención">POC</abbr></th>
               <th><abbr title="Probabilidad de Éxito de Detección">POS</abbr></th>
-              <th><abbr title="Horas de barrido AUV 300 m">AUV (h)</abbr></th>
+              <th><abbr title="Horas de barrido AUV 300 m">AUV h</abbr></th>
               <th><abbr title="Cobertura multihaz pública GMRT v4.3 (0,0% en las 4 cajas)">MB%</abbr></th>
             </tr>
           </thead>
@@ -860,7 +876,7 @@ def build_tactical_map(
 
       <h2>Referencias de Capas</h2>
       <div class="legend-grid">
-        <div class="legend-item"><span class="swatch" style="background:linear-gradient(90deg,#006961,#e89a2c,#af4230);"></span> Mapa de calor bayesiano (escenario activo)</div>
+        <div class="legend-item"><span class="swatch" id="leg-heat" style="background:linear-gradient(90deg,#006961,#e89a2c,#af4230);"></span> Mapa de calor bayesiano (escenario activo)</div>
         <div class="legend-item"><span class="swatch-line" id="leg-hpd"></span> Contornos HPD: 50% (sólido), 80% y 90% (punteado)</div>
         <div class="legend-item"><span class="swatch" style="background:#38dcd1; opacity:0.65;"></span> Cobertura real GMRT multihaz pública ({_fmt_es(gmrt_0_500_pct, 2)}% en 0–500 m)</div>
         <div class="legend-item"><span class="swatch" id="leg-box" style="border:2px solid #ffd166; background:transparent;"></span> Cajas Tier 1A–3 + 49 líneas AUV (240 m)</div>
@@ -883,10 +899,18 @@ def build_tactical_map(
   <script src="{LEAFLET_JS_URL}" integrity="{LEAFLET_JS_SRI}" crossorigin=""></script>
   <script>
     // Scenario metadata & KPI updates work even offline when Leaflet CDN is unavailable
+    let activeScenarioCode = 'C';
     let onScenarioMapSync = null;
+    const SCEN_GRADIENTS = {{
+      C: 'linear-gradient(90deg,#006961,#e89a2c,#af4230)',
+      A: 'linear-gradient(90deg,#102b3d,#2b8cbe,#66e4cd)',
+      B: 'linear-gradient(90deg,#2b1630,#c55a11,#ffd166)',
+      D: 'linear-gradient(90deg,#240a14,#a61c3c,#ff9b85)'
+    }};
     function applyScenarioUI(code) {{
       const meta = DATA.scenarioMeta[code];
       if (!meta) return;
+      activeScenarioCode = code;
       document.getElementById('hdr-map-label').textContent = meta.shortLabel;
       document.getElementById('hdr-map').textContent = meta.mapCoord;
       document.getElementById('hdr-map-depth').textContent = meta.depth;
@@ -897,6 +921,8 @@ def build_tactical_map(
       document.getElementById('kpi-bnp').textContent = meta.bnp_hpd;
       document.getElementById('kpi-bnp-label').textContent = meta.bnpLabel;
       document.getElementById('scen-caption').innerHTML = `${{meta.name}} · Área 90% <abbr title="Región de Máxima Densidad Posterior">HPD</abbr>: ${{meta.hpd90_km2}}`;
+      const legHeat = document.getElementById('leg-heat');
+      if (legHeat && SCEN_GRADIENTS[code]) legHeat.style.background = SCEN_GRADIENTS[code];
       document.querySelectorAll('.scen-btn').forEach(btn => {{
         const active = btn.dataset.scen === code;
         btn.classList.toggle('active', active);
@@ -950,14 +976,14 @@ def build_tactical_map(
       }});
       const darkBase = L.layerGroup([darkOuterTiles, darkMosaicOverlay]).addTo(map);
 
-      // Base layer 2 (Alternate): Keyless Esri Ocean (maxNativeZoom=10) + Ocean Reference capped at z11 so text never blurs at z12..14
+      // Base layer 2 (Alternate): Keyless Esri Ocean (maxNativeZoom=10) + Ocean Reference capped at native z10 so text never blurs at z11..14
       const esriBaseTiles = L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{{z}}/{{y}}/{{x}}',
         {{ attribution: 'Tiles &copy; Esri Ocean · GMRT v4.3 · NOAA', maxNativeZoom: 10, maxZoom: 15 }}
       );
       const esriRefTiles = L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Reference/MapServer/tile/{{z}}/{{y}}/{{x}}',
-        {{ maxNativeZoom: 10, maxZoom: 11, opacity: 0.85 }}
+        {{ maxNativeZoom: 10, maxZoom: 10, opacity: 0.85 }}
       );
       const esriOcean = L.layerGroup([esriBaseTiles, esriRefTiles]);
 
@@ -1030,11 +1056,14 @@ def build_tactical_map(
       const lightBoxColors = {{ 'Tier 1A': '#b35900', 'Tier 1B': '#9e2a2b', 'Tier 2': '#006d77', 'Tier 3': '#1d4e89' }};
       const boxLayersByTier = {{}};
       const fmtEs = (n, d) => Number(n).toFixed(d).replace('.', ',');
-      const popupOpts = () => ({{
-        maxWidth: Math.min(275, Math.max(200, window.innerWidth - 76)),
-        autoPanPaddingTopLeft: L.point(64, 68),
-        autoPanPaddingBottomRight: L.point(16, 20)
-      }});
+      const popupOpts = () => {{
+        const isMob = window.innerWidth <= 900;
+        return {{
+          maxWidth: isMob ? Math.min(248, Math.max(170, window.innerWidth - 102)) : 285,
+          autoPanPaddingTopLeft: isMob ? L.point(12, 68) : L.point(64, 68),
+          autoPanPaddingBottomRight: L.point(12, 16)
+        }};
+      }};
 
       function boxStyle(f) {{
         const palette = isLightBase ? lightBoxColors : darkBoxColors;
@@ -1086,8 +1115,11 @@ def build_tactical_map(
       }};
       const fixMarkers = [];
       DATA.fixes.forEach(pt => {{
-        const st = fixStyle[pt.type] || {{ color: '#fff', fillColor: '#66e4cd', radius: 5 }};
-        const m = L.circleMarker([pt.lat, pt.lon], {{ ...st, weight: 2, fillOpacity: 0.94 }})
+        const isMag = pt.convention === '1958_magnetic';
+        const st = isMag
+          ? {{ color: '#ffd166', fillColor: '#071926', radius: 5, dashArray: '3 2', fillOpacity: 0.72 }}
+          : {{ ...(fixStyle[pt.type] || {{ color: '#fff', fillColor: '#66e4cd', radius: 5 }}), fillOpacity: 0.94 }};
+        const m = L.circleMarker([pt.lat, pt.lon], {{ ...st, weight: 2 }})
           .bindPopup(`<b>${{pt.label}}</b><br><span style="font-variant-numeric:tabular-nums;">${{pt.lat.toFixed(5)}}°, ${{pt.lon.toFixed(5)}}°</span>`, popupOpts())
           .addTo(fixLayer);
         fixMarkers.push({{ marker: m, baseRadius: st.radius }});
@@ -1121,6 +1153,7 @@ def build_tactical_map(
         if (lm.permanent) {{
           const lbl = L.marker([lm.lat, lm.lon], {{
             interactive: false,
+            keyboard: false,
             icon: L.divIcon({{
               className: 'geo-label',
               html: lm.name,
@@ -1163,18 +1196,25 @@ def build_tactical_map(
         {{ collapsed: true }}
       ).addTo(map);
 
-      // Inject mobile drawer close header inside Leaflet layers form
+      // Inject mobile drawer close bar OUTSIDE scrollable .leaflet-control-layers-list so it stays sticky!
       const layersForm = layersCtrl._container.querySelector('.leaflet-control-layers-list');
       if (layersForm) {{
         const closeBar = document.createElement('div');
         closeBar.className = 'layers-close-bar';
         closeBar.innerHTML = '<span>Capas del Mapa</span><button type="button" class="layers-close-btn" aria-label="Cerrar panel de capas">Cerrar ✕</button>';
-        layersForm.insertBefore(closeBar, layersForm.firstChild);
+        layersCtrl._container.insertBefore(closeBar, layersForm);
         closeBar.querySelector('.layers-close-btn').addEventListener('click', (ev) => {{
           ev.stopPropagation();
           layersCtrl.collapse();
         }});
       }}
+      // Localize Leaflet built-in English control labels to Spanish
+      const zIn = mapEl.querySelector('.leaflet-control-zoom-in');
+      const zOut = mapEl.querySelector('.leaflet-control-zoom-out');
+      const lTog = layersCtrl._container.querySelector('.leaflet-control-layers-toggle');
+      if (zIn) {{ zIn.setAttribute('aria-label', 'Acercar mapa'); zIn.setAttribute('title', 'Acercar'); }}
+      if (zOut) {{ zOut.setAttribute('aria-label', 'Alejar mapa'); zOut.setAttribute('title', 'Alejar'); }}
+      if (lTog) {{ lTog.setAttribute('aria-label', 'Abrir capas del mapa'); lTog.setAttribute('title', 'Capas del mapa'); }}
 
       // Auto-collapse layers panel on map tap/popupopen + dynamically keep popup maxWidth fresh after resize
       map.on('click', () => {{
@@ -1237,15 +1277,16 @@ def build_tactical_map(
         Object.values(heatLayers).forEach(l => l.setOpacity(currentOpacity));
       }});
 
-      // Reset / Corridor view buttons
+      // Reset / Corridor view buttons (Centrar en MAP tracks the ACTIVE scenario's MAP!)
       document.getElementById('btn-center-map').addEventListener('click', () => {{
-        map.setView(DEFAULT_CENTER, DEFAULT_ZOOM, {{ animate: true }});
+        const meta = DATA.scenarioMeta[activeScenarioCode] || DATA.scenarioMeta.C;
+        map.setView([meta.mapLat, meta.mapLon], DEFAULT_ZOOM, {{ animate: true }});
       }});
       document.getElementById('btn-fit-corridor').addEventListener('click', () => {{
         map.fitBounds(DATA.mosaicBounds, {{ padding: [18, 18] }});
       }});
 
-      // Clickable priority-box rows/buttons -> ensure boxLayer is visible, fit with clear top padding for popup, then openPopup!
+      // Clickable priority-box rows/buttons -> ensure boxLayer is visible, fit with balanced mobile padding, then openPopup!
       function focusTier(tier) {{
         const layer = boxLayersByTier[tier];
         if (!layer) return;
@@ -1259,12 +1300,11 @@ def build_tactical_map(
         const openAfterMove = () => layer.openPopup();
         map.once('moveend', openAfterMove);
         map.fitBounds(layer.getBounds(), {{
-          paddingTopLeft: isMob ? [64, 170] : [48, 48],
-          paddingBottomRight: isMob ? [20, 24] : [48, 48],
+          paddingTopLeft: isMob ? [16, 155] : [48, 48],
+          paddingBottomRight: isMob ? [16, 20] : [48, 48],
           maxZoom: 12,
           animate: false
         }});
-        // Fallback in case map bounds didn't change and moveend doesn't fire
         setTimeout(() => {{
           map.off('moveend', openAfterMove);
           if (!layer.isPopupOpen()) layer.openPopup();
@@ -1281,12 +1321,15 @@ def build_tactical_map(
       }});
     }} else {{
       // Disable map-only controls cleanly while keeping Scenario KPI switcher functional offline!
+      document.body.classList.add('offline-mode');
+      const mapElOff = document.getElementById('map');
+      mapElOff.classList.add('offline-mode');
       ['heat-opacity', 'btn-center-map', 'btn-fit-corridor'].forEach(id => {{
         const el = document.getElementById(id);
         if (el) el.disabled = true;
       }});
       document.querySelectorAll('.tier-btn').forEach(btn => {{ btn.disabled = true; }});
-      document.getElementById('map').innerHTML =
+      mapElOff.innerHTML =
         '<div style="padding:24px;color:#d6e4ea;max-width:560px;">' +
         '<h2 style="margin-top:0;color:#66e4cd;">Modo sin conexión</h2>' +
         '<p>El CDN de Leaflet no está disponible en este momento. Los botones de Escenario siguen actualizando las métricas en el panel de datos, y puede abrir las 6 láminas estáticas de alta resolución:</p>' +
