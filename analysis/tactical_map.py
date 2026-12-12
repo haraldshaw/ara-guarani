@@ -1,21 +1,24 @@
 """Generate a self-contained interactive HTML tactical map for the ARA Guaraní (1958) search plan.
 
-Uses Leaflet 1.9.4 (loaded via unpkg CDN with SRI integrity when online; displays a clear
-layout-neutral offline fallback with clickable links to the static plates in `../figures/`
-when opened completely offline).
+Uses Leaflet 1.9.4 (loaded via unpkg CDN with SHA-256 SRI integrity when online; displays a clear
+layout-neutral offline fallback with clickable links to the static plates in `../figures/` when
+opened completely offline, while keeping scenario KPI switching active and disabling map-only controls).
 
 Key design features:
-- Zero-API-key default basemap: embedded dark naval shaded-relief bathymetry & land terrain
-  rendered directly from real GMRT v4.3 regional + high-res priority grids (Mercator-warped
-  for exact alignment with GeoJSON overlays), backed by dark-tinted keyless Esri Ocean tiles
-  outside the GMRT corridor (maxNativeZoom=10 so Esri never serves "Map data not yet available").
-- Alternate Esri Ocean + Ocean Reference basemap with automatic high-contrast overlay styling.
-- Mutually exclusive Bayesian Scenario selector (C Consensus, A Rapid Founder, B Crippled Drift,
-  D + B.N.P. 62/919) updating BOTH the heatmap and its matching 50/80/90% HPD contours, plus
-  heatmap opacity slider and clickable priority-box table rows.
-- Mobile-first responsive layout (collapsed dark layers menu, >=44 px tap targets, zero horizontal
-  overflow, non-blocking tracklines so priority boxes always accept clicks, OpenGraph/Twitter Card
-  tags and inline SVG favicon).
+- Zero-API-key seamless dark naval basemap: a single Mercator-warped GMRT v4.3 shaded-relief
+  mosaic compositing regional + high-resolution priority bathymetry/terrain using physical meter
+  cell spacing (zero internal seams), rendered inside a dedicated Leaflet `bathyBasePane`
+  (zIndex 250) strictly below `heatPane` (320) and `mbPane` (350) so basemap roundtrips can
+  never occlude active Bayesian heatmaps.
+- Alternate keyless Esri Ocean basemap (`maxNativeZoom: 10`, Ocean Reference labels capped at
+  `maxZoom: 11` to prevent blurry z12–z14 raster text) with full light-mode contrast restyling
+  (including drifter tracks, contours, boxes, and pale-blue fallback ocean background).
+- Mutually exclusive Scenario selector (C Consensus, A Rapid Founder, B Crippled Drift, D + B.N.P.)
+  synchronizing heatmap, matching 50/80/90% HPD contours, active MAP marker, header depth/coords,
+  per-scenario multibeam 90% KPI, and scientifically accurate B.N.P. independence/prior caption.
+- Mobile-first zero-clipping layout: 7-column priority table fits cleanly even at 360px width,
+  fixed full-height mobile layers drawer, >=44 px tap targets, autoPan popup clearance, valid
+  ARIA 1.2 landmarks/controls, Spanish localization, OpenGraph/Twitter Cards, and SVG favicon.
 """
 
 from __future__ import annotations
@@ -35,6 +38,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import LightSource, LinearSegmentedColormap
 from PIL import Image
+from scipy.interpolate import RegularGridInterpolator
 
 try:
     from bathymetry import BathymetryGrid, load_gmrt
@@ -81,6 +85,33 @@ SPANISH_BOX_NAMES: dict[str, str] = {
     "Tier 3": "Flanco oeste · plataforma media",
 }
 
+SPANISH_LANDMARK_DISPLAY: dict[str, dict[str, Any]] = {
+    "isla_nueva_center": {"name": "Isla Nueva", "permanent": True, "min_zoom": 6, "anchor": [34, 16]},
+    "cabo_san_pio": {"name": "Cabo San Pío", "permanent": False, "min_zoom": 10, "anchor": [-6, 12]},
+    "bahia_aguirre": {"name": "Bahía Aguirre", "permanent": False, "min_zoom": 10, "anchor": [-6, 12]},
+    "cabo_hall": {"name": "Cabo Hall", "permanent": True, "min_zoom": 6, "anchor": [68, 12]},
+    "bahia_valentin": {"name": "Bahía Valentín", "permanent": True, "min_zoom": 11, "anchor": [-6, 14]},
+    "cabo_buen_suceso": {"name": "Cabo Buen Suceso", "permanent": True, "min_zoom": 6, "anchor": [-6, 16]},
+    "bahia_buen_suceso": {"name": "Bahía Buen Suceso", "permanent": False, "min_zoom": 10, "anchor": [-6, 12]},
+    "estrecho_le_maire": {
+        "name": "Estrecho de Le Maire",
+        "permanent": True,
+        "min_zoom": 7,
+        "anchor": [116, 8],
+        "lat_override": -54.88,
+        "lon_override": -65.10,
+    },
+    "bahia_franklin": {"name": "Bahía Franklin", "permanent": False, "min_zoom": 10, "anchor": [-6, 12]},
+    "isla_de_los_estados_e": {
+        "name": "Isla de los Estados",
+        "permanent": True,
+        "min_zoom": 6,
+        "anchor": [58, 16],
+        "lat_override": -54.77,
+        "lon_override": -64.26,
+    },
+}
+
 
 def _fmt_es(val: float, decimals: int = 1) -> str:
     """Format numeric scalar with Spanish decimal comma."""
@@ -98,7 +129,6 @@ def _resample_rows_to_mercator(arr_asc_lat: np.ndarray, lats_asc: np.ndarray, ou
     h_out = int(out_h) if out_h is not None else h_in
     y_min = float(_mercator_y(float(lats_asc[0])))
     y_max = float(_mercator_y(float(lats_asc[-1])))
-    # Row 0 = North (y_max), row h_out-1 = South (y_min)
     y_grid = np.linspace(y_max, y_min, h_out)
     lat_grid = np.rad2deg(2.0 * np.arctan(np.exp(y_grid)) - np.pi / 2.0)
     idx_f = np.interp(lat_grid, lats_asc, np.arange(h_in, dtype=np.float64))
@@ -189,41 +219,88 @@ def _multibeam_mask_png(bathy_priority: BathymetryGrid) -> str:
     return f"data:image/png;base64,{b64}"
 
 
-def _dark_bathy_basemap_jpeg(
-    bathy: BathymetryGrid,
-    max_width: int = 860,
-    jpeg_quality: int = 84,
-) -> str:
-    """Render a self-hosted dark naval shaded-relief bathymetry + land-terrain basemap from GMRT v4.3.
+def _seamless_dark_bathy_mosaic_png(
+    bathy_regional: BathymetryGrid | None,
+    bathy_priority: BathymetryGrid,
+    out_width: int = 1120,
+) -> tuple[str, list[list[float]]]:
+    """Render a SINGLE seamless Mercator-warped dark naval GMRT v4.3 bathymetry/terrain mosaic.
 
-    Eliminates third-party API-key watermarks and works cleanly offline and across zooms z7..z15.
+    Composites high-resolution `bathy_priority` into `bathy_regional` *before* physical-meter
+    hillshading, then feathers the outer 28 pixels smoothly to alpha=0 so there are ZERO internal
+    or outer rectangular seams at any zoom level.
     """
-    stride = max(1, bathy.z_m.shape[1] // max_width)
-    z_sub = bathy.z_m[::stride, ::stride].astype(np.float64)
-    lats_sub = bathy.lats[::stride]
+    base = bathy_regional if bathy_regional is not None else bathy_priority
+    lat_min, lat_max = float(base.lats[0]), float(base.lats[-1])
+    lon_min, lon_max = float(base.lons[0]), float(base.lons[-1])
 
-    # Warp elevation into exact North-up Web Mercator rows before shading
-    z_merc = _resample_rows_to_mercator(z_sub, lats_sub)
-    ocean = z_merc < 0.0
-    depth = np.where(ocean, -z_merc, 0.0)
-    elev = np.where(~ocean, z_merc, 0.0)
+    y_min, y_max = float(_mercator_y(lat_min)), float(_mercator_y(lat_max))
+    lon_span_rad = np.deg2rad(lon_max - lon_min)
+    aspect = (y_max - y_min) / max(lon_span_rad, 1e-6)
+    out_h = max(320, int(round(out_width * aspect)))
+
+    # Uniform Mercator pixel grid (row 0 = North, col 0 = West)
+    y_vec = np.linspace(y_max, y_min, out_h)
+    lat_vec = np.rad2deg(2.0 * np.arctan(np.exp(y_vec)) - np.pi / 2.0)
+    lon_vec = np.linspace(lon_min, lon_max, out_width)
+    la2d, lo2d = np.meshgrid(lat_vec, lon_vec, indexing="ij")
+
+    interp_base = RegularGridInterpolator(
+        (base.lats, base.lons),
+        base.z_m.astype(np.float64),
+        bounds_error=False,
+        fill_value=np.nan,
+    )
+    z_mosaic = interp_base(np.stack([la2d, lo2d], axis=-1))
+
+    # Blend high-resolution priority bathymetry seamlessly inside the corridor BEFORE shading
+    if bathy_regional is not None:
+        p_lat0, p_lat1 = float(bathy_priority.lats[0]), float(bathy_priority.lats[-1])
+        p_lon0, p_lon1 = float(bathy_priority.lons[0]), float(bathy_priority.lons[-1])
+        in_p = (la2d >= p_lat0) & (la2d <= p_lat1) & (lo2d >= p_lon0) & (lo2d <= p_lon1)
+        if np.any(in_p):
+            interp_pri = RegularGridInterpolator(
+                (bathy_priority.lats, bathy_priority.lons),
+                bathy_priority.z_m.astype(np.float64),
+                bounds_error=False,
+                fill_value=np.nan,
+            )
+            z_pri = interp_pri(np.stack([la2d[in_p], lo2d[in_p]], axis=-1))
+            # Smooth 0.04° feather at priority perimeter
+            margin = 0.04
+            w_lat = np.clip(np.minimum(la2d[in_p] - p_lat0, p_lat1 - la2d[in_p]) / margin, 0.0, 1.0)
+            w_lon = np.clip(np.minimum(lo2d[in_p] - p_lon0, p_lon1 - lo2d[in_p]) / margin, 0.0, 1.0)
+            w_blend = 0.5 * (1.0 - np.cos(np.pi * np.minimum(w_lat, w_lon)))
+            valid = np.isfinite(z_pri)
+            z_cur = z_mosaic[in_p]
+            z_mosaic[in_p] = np.where(valid, w_blend * z_pri + (1.0 - w_blend) * z_cur, z_cur)
+
+    z_mosaic = np.nan_to_num(z_mosaic, nan=-2000.0)
+    ocean = z_mosaic < 0.0
+    depth = np.where(ocean, -z_mosaic, 0.0)
+    elev = np.where(~ocean, z_mosaic, 0.0)
+
+    # Physical meter cell size so hillshading is realistic and uniform
+    mid_lat = 0.5 * (lat_min + lat_max)
+    dx_m = float((lon_max - lon_min) * 111320.0 * np.cos(np.deg2rad(mid_lat)) / max(out_width - 1, 1))
+    dy_m = float((lat_max - lat_min) * 111320.0 / max(out_h - 1, 1))
 
     ocean_cmap = LinearSegmentedColormap.from_list(
         "dark_naval_bathy",
         [
-            (0.00, "#1c637c"),
-            (0.14, "#144b64"),
-            (0.32, "#0d354b"),
-            (0.62, "#082235"),
-            (1.00, "#041320"),
+            (0.00, "#195a73"),
+            (0.14, "#11435c"),
+            (0.32, "#0b2e43"),
+            (0.62, "#071e30"),
+            (1.00, "#04121f"),
         ],
     )
     land_cmap = LinearSegmentedColormap.from_list(
         "dark_naval_land",
         [
-            (0.00, "#212e36"),
-            (0.45, "#2b3b44"),
-            (1.00, "#435660"),
+            (0.00, "#1f2c34"),
+            (0.45, "#2a3a43"),
+            (1.00, "#41555f"),
         ],
     )
 
@@ -231,21 +308,33 @@ def _dark_bathy_basemap_jpeg(
     ocean_norm = mcolors.PowerNorm(gamma=0.58, vmin=0.0, vmax=2200.0)
     land_norm = mcolors.Normalize(vmin=0.0, vmax=900.0)
 
-    rgb_ocean = ls.shade(depth, cmap=ocean_cmap, norm=ocean_norm, vert_exag=0.015, blend_mode="soft")[:, :, :3]
-    rgb_land = ls.shade(elev, cmap=land_cmap, norm=land_norm, vert_exag=0.04, blend_mode="soft")[:, :, :3]
+    rgb_ocean = ls.shade(depth, cmap=ocean_cmap, norm=ocean_norm, vert_exag=3.5, dx=dx_m, dy=dy_m, blend_mode="soft")[:, :, :3]
+    rgb_land = ls.shade(elev, cmap=land_cmap, norm=land_norm, vert_exag=4.0, dx=dx_m, dy=dy_m, blend_mode="soft")[:, :, :3]
     rgb = np.where(ocean[:, :, None], rgb_ocean, rgb_land)
 
-    # Crisp subtle warm-sand coastline pixel border between ocean and land
+    # Crisp subtle sand shoreline
     coast = np.zeros_like(ocean)
     coast[1:, :] |= ocean[1:, :] != ocean[:-1, :]
     coast[:, 1:] |= ocean[:, 1:] != ocean[:, :-1]
     rgb[coast] = [0.72, 0.67, 0.58]
 
-    img = Image.fromarray(np.clip(rgb * 255.0, 0, 255).astype(np.uint8), mode="RGB")
+    # Smooth 28-px cosine alpha feather on outer mosaic edges so it melts cleanly into outer Esri dark tiles
+    edge_px = 28
+    ry = np.minimum(np.arange(out_h), np.arange(out_h)[::-1])
+    rx = np.minimum(np.arange(out_width), np.arange(out_width)[::-1])
+    fy = 0.5 * (1.0 - np.cos(np.pi * np.clip(ry / edge_px, 0.0, 1.0)))
+    fx = 0.5 * (1.0 - np.cos(np.pi * np.clip(rx / edge_px, 0.0, 1.0)))
+    alpha = (fy[:, None] * fx[None, :])
+
+    rgba_u8 = np.empty((out_h, out_width, 4), dtype=np.uint8)
+    rgba_u8[:, :, :3] = np.clip(rgb * 255.0, 0, 255).astype(np.uint8)
+    rgba_u8[:, :, 3] = np.clip(alpha * 255.0, 0, 255).astype(np.uint8)
+
+    img = Image.fromarray(rgba_u8, mode="RGBA")
     buf = io.BytesIO()
-    img.save(buf, format="JPEG", quality=jpeg_quality, optimize=True)
+    img.save(buf, format="WEBP", quality=86, method=4)
     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-    return f"data:image/jpeg;base64,{b64}"
+    return f"data:image/webp;base64,{b64}", [[lat_min, lon_min], [lat_max, lon_max]]
 
 
 def _real_drifter_tracks_geojson(drifter_val_df: pd.DataFrame, max_tracks: int = 50) -> dict:
@@ -310,17 +399,8 @@ def build_tactical_map(
         except Exception:
             bathy_regional = None
 
-    # Self-hosted zero-watermark dark naval shaded-relief basemaps (Mercator-warped)
-    regional_bathy_uri = _dark_bathy_basemap_jpeg(bathy_regional, max_width=880, jpeg_quality=82) if bathy_regional is not None else ""
-    regional_bounds = (
-        [
-            [float(bathy_regional.lats[0]), float(bathy_regional.lons[0])],
-            [float(bathy_regional.lats[-1]), float(bathy_regional.lons[-1])],
-        ]
-        if bathy_regional is not None
-        else None
-    )
-    priority_bathy_uri = _dark_bathy_basemap_jpeg(bathy_priority, max_width=700, jpeg_quality=84)
+    # Single seamless dark naval GMRT mosaic (ZERO internal seams, feathered outer edges!)
+    mosaic_uri, mosaic_bounds = _seamless_dark_bathy_mosaic_png(bathy_regional, bathy_priority, out_width=1120)
 
     # Heatmaps as Mercator-warped transparent PNG data URIs
     heat_colors = [(0.0, "#0a2233"), (0.35, "#006961"), (0.70, "#e89a2c"), (1.0, "#af4230")]
@@ -330,7 +410,7 @@ def build_tactical_map(
     heat_d_uri = _grid_to_data_uri_png(post_d, grid_lats, [(0.0, "#240a14"), (0.5, "#a61c3c"), (1.0, "#ff9b85")], alpha_power=0.65)
     mb_uri = _multibeam_mask_png(bathy_priority)
 
-    # Per-scenario HPD credible contours (so switching scenario NEVER leaves mismatched contours!)
+    # Per-scenario HPD credible contours
     hpd_labels = {0.50: "50% HPD", 0.80: "80% HPD", 0.90: "90% HPD"}
     hpd_by_scenario = {
         "C": _extract_contour_geojson(grid_lats, grid_lons, hpd_level_map(post_c), [0.50, 0.80, 0.90], "hpd_level", hpd_labels),
@@ -339,7 +419,7 @@ def build_tactical_map(
         "D": _extract_contour_geojson(grid_lats, grid_lons, hpd_level_map(post_d), [0.50, 0.80, 0.90], "hpd_level", hpd_labels),
     }
 
-    # Bathymetry isobaths (clean Spanish labels; coastline rendered cleanly)
+    # Bathymetry isobaths (clean Spanish labels)
     isobaths_geo = _extract_contour_geojson(
         bathy_priority.lats[::4], bathy_priority.lons[::4], bathy_priority.z_m[::4, ::4],
         levels=[-1000.0, -500.0, -200.0, -100.0, -50.0, 0.0],
@@ -347,7 +427,6 @@ def build_tactical_map(
         labels={-1000.0: "1000 m", -500.0: "500 m", -200.0: "200 m", -100.0: "100 m", -50.0: "50 m", 0.0: "Línea de costa"},
     )
 
-    # Localize priority box names to Spanish inside GeoJSON copy (keep original dict intact)
     boxes_geo_es = {
         "type": "FeatureCollection",
         "features": [
@@ -362,7 +441,7 @@ def build_tactical_map(
         ],
     }
 
-    # Archival fixes (True Nautical + Magnetic counterfactual for Cabo Hall) in clean Spanish
+    # Archival fixes (True Nautical + Magnetic counterfactual for Cabo Hall); active MAP marker is managed dynamically!
     true_nm = pos_df[(pos_df["convention"] == "true") & (pos_df["mile_unit"] == "nautical")]
     mag_ch = pos_df[
         (pos_df["fix_key"] == "cabo_hall_last_contact")
@@ -385,88 +464,99 @@ def build_tactical_map(
                 "lon": round(float(row.lon), 5),
             }
         )
-    fix_points.append(
-        {
-            "key": "consensus_map",
-            "label": f"MAP Consenso (física independiente · {stats_c['map_depth_m']:.0f} m)",
-            "type": "map_peak",
-            "convention": "posterior",
-            "lat": round(float(stats_c["map_lat"]), 5),
-            "lon": round(float(stats_c["map_lon"]), 5),
-        }
-    )
 
-    # Key geographic landmarks (with permanent label flags so touch users see place names without hover)
-    permanent_keys = {
-        "cabo_hall", "cabo_buen_suceso", "estrecho_le_maire",
-        "isla_de_los_estados_e", "isla_nueva_center", "bahia_valentin",
-    }
-    landmarks_list = [
-        {
-            "key": k,
-            "name": lm.name,
-            "lat": round(lm.lat, 5),
-            "lon": round(lm.lon, 5),
-            "role": lm.role,
-            "permanent": k in permanent_keys,
-        }
-        for k, lm in LANDMARKS.items()
-        if k in ("isla_nueva_center", "cabo_san_pio", "bahia_aguirre", "cabo_hall", "bahia_valentin",
-                 "cabo_buen_suceso", "bahia_buen_suceso", "estrecho_le_maire", "bahia_franklin", "isla_de_los_estados_e")
-    ]
+    landmarks_list = []
+    for k, cfg in SPANISH_LANDMARK_DISPLAY.items():
+        if k not in LANDMARKS:
+            continue
+        lm = LANDMARKS[k]
+        landmarks_list.append(
+            {
+                "key": k,
+                "name": cfg["name"],
+                "lat": round(float(cfg.get("lat_override", lm.lat)), 5),
+                "lon": round(float(cfg.get("lon_override", lm.lon)), 5),
+                "permanent": bool(cfg["permanent"]),
+                "minZoom": int(cfg["min_zoom"]),
+                "anchor": list(cfg["anchor"]),
+            }
+        )
 
     drifters_geo = _real_drifter_tracks_geojson(drifter_val_df, max_tracks=50)
 
-    # Build clickable, single-line/compact box table rows HTML (units in headers -> zero awkward wrapping!)
+    # Compact 7-column table fitting cleanly at 336 px (ZERO horizontal clipping on desktop OR 360px Android!)
+    # Uses a real <button> inside <td> instead of role="button" on <tr> (ARIA 1.2 compliant!)
     box_rows_html = []
     for r in boxes_df.itertuples():
         box_rows_html.append(
-            f'<tr class="box-row" data-tier="{r.tier}" tabindex="0" role="button" '
+            f'<tr class="box-row" data-tier="{r.tier}">'
+            f'<td class="tier-cell"><button type="button" class="tier-btn" data-tier="{r.tier}" '
             f'aria-label="Enfocar {r.tier} en el mapa">'
-            f'<td class="nowrap"><b>{r.tier}</b></td>'
-            f'<td class="nowrap mono">{r.center_lat:.3f}°, {r.center_lon:.3f}°</td>'
+            f'<span class="tier-name">{r.tier}</span>'
+            f'<span class="tier-coord">{r.center_lat:.3f}, {r.center_lon:.3f}</span>'
+            f"</button></td>"
             f'<td class="nowrap">{r.depth_min_m:.0f}–{r.depth_max_m:.0f}</td>'
             f'<td class="nowrap">{_fmt_es(r.ocean_area_km2, 1)}</td>'
             f'<td class="nowrap">{_fmt_es(100*r.poc, 1)}%</td>'
             f'<td class="nowrap"><b>{_fmt_es(100*r.pos, 1)}%</b></td>'
             f'<td class="nowrap">{_fmt_es(r.auv_survey_hours, 1)}</td>'
-            f'<td class="nowrap">{_fmt_es(r.multibeam_mapped_pct, 1)}%</td>'
+            f'<td class="nowrap">{_fmt_es(r.multibeam_mapped_pct, 0)}%</td>'
             f"</tr>"
         )
 
+    def _scen_entry(
+        code: str,
+        st: dict[str, Any],
+        name: str,
+        short_label: str,
+        depth_sub: str,
+        bnp_label: str,
+    ) -> dict[str, Any]:
+        return {
+            "code": code,
+            "name": name,
+            "shortLabel": short_label,
+            "depth": f"{st['map_depth_m']:.0f} m",
+            "depthSub": depth_sub,
+            "lt500": f"{_fmt_es(100*(st['p_shelf_lt200m']+st['p_upper_200_500m']), 1)}%",
+            "mb90": f"{_fmt_es(st['mb_mapped_90_pct'], 2)}%",
+            "hpd90_km2": f"{_fmt_es(st['area_90_km2'], 1)} km²",
+            "bnp_hpd": f"{_fmt_es(100*st['bnp161_hpd_level'], 1)}% HPD",
+            "bnpLabel": bnp_label,
+            "mapLat": round(float(st["map_lat"]), 5),
+            "mapLon": round(float(st["map_lon"]), 5),
+            "mapCoord": f"{st['map_lat']:.4f}°, {st['map_lon']:.4f}°",
+        }
+
     scenario_meta = {
-        "C": {
-            "name": "Escenario C · Consenso (sin B.N.P. 62/919)",
-            "depth": f"{stats_c['map_depth_m']:.0f} m",
-            "lt500": f"{_fmt_es(100*(stats_c['p_shelf_lt200m']+stats_c['p_upper_200_500m']), 1)}%",
-            "hpd90_km2": f"{_fmt_es(stats_c['area_90_km2'], 1)} km²",
-            "bnp_hpd": f"{_fmt_es(100*stats_c['bnp161_hpd_level'], 1)}% HPD",
-            "map_coord": f"{stats_c['map_lat']:.4f}°, {stats_c['map_lon']:.4f}°",
-        },
-        "A": {
-            "name": "Escenario A · Hundimiento rápido (0–1,5 h)",
-            "depth": f"{stats_a['map_depth_m']:.0f} m",
-            "lt500": f"{_fmt_es(100*(stats_a['p_shelf_lt200m']+stats_a['p_upper_200_500m']), 1)}%",
-            "hpd90_km2": f"{_fmt_es(stats_a['area_90_km2'], 1)} km²",
-            "bnp_hpd": f"{_fmt_es(100*stats_a['bnp161_hpd_level'], 1)}% HPD",
-            "map_coord": f"{stats_a['map_lat']:.4f}°, {stats_a['map_lon']:.4f}°",
-        },
-        "B": {
-            "name": "Escenario B · Deriva/navegación averiada (0,5–5 h)",
-            "depth": f"{stats_b['map_depth_m']:.0f} m",
-            "lt500": f"{_fmt_es(100*(stats_b['p_shelf_lt200m']+stats_b['p_upper_200_500m']), 1)}%",
-            "hpd90_km2": f"{_fmt_es(stats_b['area_90_km2'], 1)} km²",
-            "bnp_hpd": f"{_fmt_es(100*stats_b['bnp161_hpd_level'], 1)}% HPD",
-            "map_coord": f"{stats_b['map_lat']:.4f}°, {stats_b['map_lon']:.4f}°",
-        },
-        "D": {
-            "name": "Escenario D · Consenso + prior B.N.P. 62/919",
-            "depth": f"{stats_d['map_depth_m']:.0f} m",
-            "lt500": f"{_fmt_es(100*(stats_d['p_shelf_lt200m']+stats_d['p_upper_200_500m']), 1)}%",
-            "hpd90_km2": f"{_fmt_es(stats_d['area_90_km2'], 1)} km²",
-            "bnp_hpd": f"{_fmt_es(100*stats_d['bnp161_hpd_level'], 1)}% HPD",
-            "map_coord": f"{stats_d['map_lat']:.4f}°, {stats_d['map_lon']:.4f}°",
-        },
+        "C": _scen_entry(
+            "C", stats_c,
+            "Escenario C · Consenso (sin B.N.P. 62/919)",
+            "MAP Consenso:",
+            "Profundidad MAP (borde plataforma)",
+            "Posición B.N.P. 62/919 (indep.)",
+        ),
+        "A": _scen_entry(
+            "A", stats_a,
+            "Escenario A · Hundimiento rápido (0–1,5 h)",
+            "MAP Esc. A:",
+            "Profundidad MAP (borde plataforma)",
+            "Posición B.N.P. 62/919 (indep.)",
+        ),
+        "B": _scen_entry(
+            "B", stats_b,
+            "Escenario B · Deriva/navegación averiada (0,5–5 h)",
+            "MAP Esc. B:",
+            "Profundidad MAP (talud superior)",
+            "Posición B.N.P. 62/919 (indep.)",
+        ),
+        "D": _scen_entry(
+            "D", stats_d,
+            "Escenario D · Consenso + prior B.N.P. 62/919",
+            "MAP Esc. D:",
+            "Profundidad MAP (talud superior)",
+            "Posición B.N.P. 62/919 (con prior)",
+        ),
     }
 
     payload = {
@@ -475,9 +565,8 @@ def build_tactical_map(
             [float(bathy_priority.lats[0]), float(bathy_priority.lons[0])],
             [float(bathy_priority.lats[-1]), float(bathy_priority.lons[-1])],
         ],
-        "regionalBounds": regional_bounds,
-        "regionalBathy": regional_bathy_uri,
-        "priorityBathy": priority_bathy_uri,
+        "mosaicBounds": mosaic_bounds,
+        "darkMosaic": mosaic_uri,
         "heat": {"C": heat_c_uri, "A": heat_a_uri, "B": heat_b_uri, "D": heat_d_uri},
         "hpd": hpd_by_scenario,
         "scenarioMeta": scenario_meta,
@@ -532,11 +621,15 @@ def build_tactical_map(
     header h1 {{ margin: 0; font-size: 15px; letter-spacing: 0.35px; color: #66e4cd; line-height: 1.25; }}
     header .sub {{ font-size: 11.5px; color: #b4c9d2; margin-top: 2px; }}
     header .hdr-right {{ text-align: right; white-space: nowrap; }}
-    main.main {{ display: flex; flex: 1; min-height: 0; }}
-    #map {{ flex: 1; background: #061826; min-height: 360px; position: relative; }}
-    aside {{
-      width: 425px; max-width: 44vw; background: #0a1f2e; border-left: 1px solid #1e3b4e;
-      overflow-y: auto; padding: 12px 15px 18px; font-size: 12.5px; line-height: 1.45;
+
+    /* Top-level semantic layout: <main> (map) + sibling <aside> (complementary) */
+    .layout {{ display: flex; flex: 1; min-height: 0; }}
+    main.map-wrap {{ flex: 1; display: flex; min-width: 0; min-height: 0; }}
+    #map {{ flex: 1; background: #051624; min-height: 360px; position: relative; }}
+    #map.light-basemap {{ background: #cfe2ec; }}
+    aside.sidebar {{
+      width: 420px; max-width: 44vw; background: #0a1f2e; border-left: 1px solid #1e3b4e;
+      overflow-y: auto; padding: 12px 14px 18px; font-size: 12.5px; line-height: 1.45;
     }}
     aside h2 {{
       font-size: 12px; text-transform: uppercase; letter-spacing: 0.75px; color: #66e4cd;
@@ -547,6 +640,11 @@ def build_tactical_map(
     .kpi {{ background: #0f2a3e; border: 1px solid #1f445c; border-radius: 6px; padding: 7px 9px; }}
     .kpi .v {{ font-size: 15.5px; font-weight: 700; color: #ffa374; line-height: 1.2; }}
     .kpi .k {{ font-size: 11px; color: #b7ccd5; margin-top: 2px; }}
+
+    /* Accessible focus outlines across ALL controls */
+    button:focus-visible, input:focus-visible, a:focus-visible {{
+      outline: 2px solid #66e4cd !important; outline-offset: 2px !important;
+    }}
 
     /* Scenario segmented switcher & opacity control */
     .scen-bar {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 6px 0 8px; }}
@@ -562,28 +660,41 @@ def build_tactical_map(
       display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #b7ccd5;
       margin-bottom: 6px;
     }}
-    .slider-row input[type="range"] {{ flex: 1; accent-color: #66e4cd; cursor: pointer; min-height: 28px; }}
+    .slider-row input[type="range"] {{ flex: 1; accent-color: #66e4cd; cursor: pointer; min-height: 32px; }}
     .view-actions {{ display: flex; gap: 6px; margin: 8px 0 4px; }}
     .view-btn {{
       flex: 1; background: #102e42; color: #dff2f7; border: 1px solid #264d66; border-radius: 6px;
       padding: 7px 8px; font-size: 11.5px; font-weight: 600; cursor: pointer; min-height: 36px;
     }}
-    .view-btn:hover {{ background: #18425e; border-color: #66e4cd; }}
+    .view-btn:hover:not(:disabled) {{ background: #18425e; border-color: #66e4cd; }}
+    button:disabled, input:disabled {{ opacity: 0.42; cursor: not-allowed !important; }}
 
-    /* Priority sonar table */
+    /* Zero-clipping 7-column priority sonar table */
     .table-wrap {{ width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 4px; }}
     table {{ width: 100%; border-collapse: collapse; font-size: 11px; }}
-    th, td {{ border-bottom: 1px solid #1b3648; padding: 6px 4px; text-align: left; }}
+    th, td {{ border-bottom: 1px solid #1b3648; padding: 5px 3px; text-align: left; vertical-align: middle; }}
     th {{ color: #66e4cd; font-weight: 600; white-space: nowrap; font-size: 10.5px; }}
-    td.nowrap {{ white-space: nowrap; }}
-    td.mono {{ font-variant-numeric: tabular-nums; font-size: 10.5px; }}
+    td.nowrap {{ white-space: nowrap; font-variant-numeric: tabular-nums; }}
+    td.tier-cell {{ padding: 2px 3px 2px 0; }}
+    .tier-btn {{
+      appearance: none; background: transparent; border: none; color: inherit; padding: 4px 5px;
+      margin: 0; text-align: left; cursor: pointer; border-radius: 4px; display: flex;
+      flex-direction: column; line-height: 1.2; width: 100%;
+    }}
+    .tier-btn:hover:not(:disabled) {{ background: #153b54; }}
+    .tier-name {{ font-weight: 700; color: #ffffff; font-size: 11.5px; white-space: nowrap; }}
+    .tier-coord {{ font-size: 9.5px; color: #9db7c4; font-variant-numeric: tabular-nums; white-space: nowrap; }}
     tr.box-row {{ cursor: pointer; transition: background 0.12s; }}
-    tr.box-row:hover, tr.box-row:focus {{ background: #15374e; outline: none; }}
-    tr.box-row:focus-visible {{ outline: 2px solid #66e4cd; outline-offset: -2px; }}
+    tr.box-row:hover {{ background: #13344a; }}
 
-    /* Complete legend */
-    .legend-grid {{ display: grid; grid-template-columns: 1fr; gap: 4px; margin-top: 4px; }}
+    /* Complete, cleanly wrapped legend */
+    .legend-grid {{ display: grid; grid-template-columns: 1fr; gap: 5px; margin-top: 4px; }}
     .legend-item {{ display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #d6e4ea; }}
+    .legend-dots {{
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px;
+      background: #0d2638; border: 1px solid #1b3a4f; border-radius: 6px; padding: 6px 8px; margin-top: 2px;
+    }}
+    .legend-dot-item {{ display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #d6e4ea; white-space: nowrap; }}
     .swatch {{ width: 14px; height: 10px; border-radius: 2px; display: inline-block; flex-shrink: 0; }}
     .swatch-dot {{ width: 11px; height: 11px; border-radius: 50%; display: inline-block; flex-shrink: 0; }}
     .swatch-line {{ width: 16px; height: 0; border-top: 2px solid #ffeb99; display: inline-block; flex-shrink: 0; }}
@@ -591,14 +702,15 @@ def build_tactical_map(
     abbr {{ text-decoration: underline dotted #66e4cd; cursor: help; }}
 
     /* Dark naval Leaflet controls & popups */
-    .dark-ocean-tiles {{ filter: invert(1) hue-rotate(188deg) brightness(0.42) contrast(1.16) saturate(0.82); }}
+    .dark-ocean-tiles {{ filter: invert(1) hue-rotate(188deg) brightness(0.50) contrast(1.08) saturate(0.85); }}
+    .leaflet-popup-pane {{ z-index: 1050 !important; }}
     .leaflet-bar a {{
       background: #0b2131 !important; color: #e8f3f7 !important; border-color: #244a63 !important;
       width: 34px !important; height: 34px !important; line-height: 34px !important; font-size: 17px !important;
     }}
     .leaflet-bar a:hover {{ background: #143850 !important; color: #66e4cd !important; }}
     .leaflet-control-layers {{
-      background: rgba(10, 31, 46, 0.95) !important; color: #e8f3f7 !important;
+      background: rgba(10, 31, 46, 0.96) !important; color: #e8f3f7 !important;
       border: 1px solid #254b65 !important; border-radius: 8px !important;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
     }}
@@ -611,16 +723,25 @@ def build_tactical_map(
     }}
     .leaflet-control-layers-toggle::before {{ content: "☰ Capas"; }}
     .leaflet-control-layers-expanded {{
-      padding: 10px 12px !important; max-height: 62vh; overflow-y: auto; max-width: min(290px, 82vw);
+      padding: 10px 14px !important; max-height: 68vh; overflow-y: auto; max-width: min(300px, 84vw);
     }}
     .leaflet-control-layers-expanded .leaflet-control-layers-toggle {{ display: none !important; }}
+    .layers-close-bar {{
+      display: none; justify-content: space-between; align-items: center;
+      margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid #244a63;
+      font-size: 12.5px; font-weight: 700; color: #66e4cd;
+    }}
+    .layers-close-btn {{
+      background: #143850; color: #eef4f6; border: 1px solid #2f6180; border-radius: 6px;
+      padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; min-height: 36px;
+    }}
     .leaflet-control-layers-list label {{
-      display: flex; align-items: center; gap: 7px; padding: 3px 0; font-size: 12px; cursor: pointer;
+      display: flex; align-items: center; gap: 8px; padding: 3px 2px; font-size: 12px; cursor: pointer;
     }}
     .leaflet-control-layers-list input {{ accent-color: #66e4cd; width: 15px; height: 15px; flex-shrink: 0; }}
     .leaflet-control-layers-separator {{ border-top: 1px solid #244a63 !important; margin: 6px 0 !important; }}
     .leaflet-control-attribution {{
-      background: rgba(6, 21, 32, 0.84) !important; color: #9cb7c4 !important;
+      background: rgba(6, 21, 32, 0.86) !important; color: #9cb7c4 !important;
       font-size: 10px !important; padding: 2px 6px !important;
     }}
     .leaflet-control-attribution a {{ color: #7cdbd0 !important; }}
@@ -628,41 +749,51 @@ def build_tactical_map(
       background: #0b2131 !important; color: #eef4f6 !important;
       border: 1px solid #29526e; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55) !important;
     }}
-    .leaflet-popup-content {{ margin: 10px 12px !important; font-size: 12px; line-height: 1.45; }}
-    .leaflet-popup-close-button {{ color: #b4c9d2 !important; font-size: 20px !important; width: 28px !important; height: 28px !important; line-height: 28px !important; }}
+    .leaflet-popup-content {{ margin: 10px 36px 10px 12px !important; font-size: 12px; line-height: 1.45; }}
+    .leaflet-popup-close-button {{ color: #d5e5ec !important; font-size: 20px !important; width: 32px !important; height: 32px !important; line-height: 32px !important; }}
     .leaflet-tooltip {{
       background: rgba(7, 25, 38, 0.92) !important; color: #e9f2f5 !important;
       border: 1px solid #2c5773 !important; font-size: 11px;
     }}
     .geo-label {{
       background: transparent !important; border: none !important; box-shadow: none !important;
-      color: #dbe7ec; font-size: 11px; font-weight: 600; letter-spacing: 0.3px; white-space: nowrap;
+      color: #dbe7ec; font-size: 11px; font-weight: 600; letter-spacing: 0.25px; white-space: nowrap;
       text-shadow: 0 1px 3px #041019, 0 0 6px #041019; pointer-events: none;
     }}
     .light-basemap .geo-label {{
-      color: #102a3d; text-shadow: 0 1px 2px rgba(255,255,255,0.92), 0 0 5px rgba(255,255,255,0.92);
+      color: #102a3d; text-shadow: 0 1px 2px rgba(255,255,255,0.94), 0 0 5px rgba(255,255,255,0.94);
     }}
 
-    /* Mobile layout: natural vertical flow (NO crushed 130px scroll peephole!), >=44px tap targets */
+    /* Mobile layout: natural vertical flow, full-viewport layers drawer, >=44px touch targets */
     @media (max-width: 900px) {{
       body {{ height: auto; min-height: 100dvh; overflow-y: auto; }}
       header {{ padding: 8px 12px; }}
       header h1 {{ font-size: 13.5px; }}
       header .sub {{ font-size: 11px; }}
       header .hdr-right {{ display: none; }}
-      main.main {{ flex-direction: column; flex: 0 0 auto; }}
-      #map {{ width: 100%; height: 56dvh; min-height: 320px; max-height: 460px; flex: none; }}
-      aside {{
+      .layout {{ flex-direction: column; flex: 0 0 auto; }}
+      main.map-wrap {{ width: 100%; flex: none; }}
+      #map {{ width: 100%; height: 55dvh; min-height: 320px; max-height: 460px; flex: none; }}
+      aside.sidebar {{
         width: 100%; max-width: 100%; border-left: none; border-top: 1px solid #1e3b4e;
         overflow-y: visible; padding: 12px 12px 24px;
       }}
       .scen-btn, .view-btn {{ min-height: 44px; font-size: 12px; }}
+      .slider-row input[type="range"] {{ min-height: 44px; }}
+      .tier-btn {{ min-height: 44px; justify-content: center; padding: 6px 4px; }}
+      tr.box-row td {{ padding: 4px 2.5px; font-size: 10.5px; }}
       .leaflet-bar a {{ width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 20px !important; }}
       .leaflet-control-layers-toggle {{ min-height: 44px; padding: 10px 14px !important; font-size: 13px; }}
-      .leaflet-control-layers-list label {{ min-height: 40px; padding: 6px 2px; font-size: 13px; }}
+      .leaflet-control-layers-expanded {{
+        position: fixed !important; top: 54px !important; left: 10px !important; right: 10px !important;
+        max-width: none !important; max-height: calc(100dvh - 68px) !important; z-index: 1200 !important;
+        padding: 12px 16px !important;
+      }}
+      .leaflet-control-layers-expanded .layers-close-bar {{ display: flex; }}
+      .leaflet-control-layers-list label {{ min-height: 44px; padding: 6px 2px; font-size: 13px; }}
       .leaflet-control-layers-list input {{ width: 20px; height: 20px; }}
-      .leaflet-popup-close-button {{ width: 36px !important; height: 36px !important; line-height: 36px !important; }}
-      tr.box-row td {{ padding: 10px 5px; }}
+      .leaflet-popup-close-button {{ width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 22px !important; }}
+      .leaflet-popup-content {{ margin: 10px 42px 10px 12px !important; font-size: 11.5px; }}
     }}
   </style>
 </head>
@@ -672,22 +803,24 @@ def build_tactical_map(
       <h1>ARA GUARANÍ (R-7) · MAPA BAYESIANO Y PLAN DE SONAR (1958)</h1>
       <div class="sub">IGRF-14 · NOAA ISD 1958 (70 kn SW) · ERA5 · NOAA GDP ({n_drifters_96} boyas reales) · GMRT v4.3</div>
     </div>
-    <div class="sub hdr-right">MAP Consenso: <b id="hdr-map">{stats_c['map_lat']:.4f}°, {stats_c['map_lon']:.4f}°</b> ({stats_c['map_depth_m']:.0f} m)</div>
+    <div class="sub hdr-right"><span id="hdr-map-label">MAP Consenso:</span> <b id="hdr-map">{stats_c['map_lat']:.4f}°, {stats_c['map_lon']:.4f}°</b> (<span id="hdr-map-depth">{stats_c['map_depth_m']:.0f} m</span>)</div>
   </header>
 
-  <main class="main">
-    <div id="map" role="region" aria-label="Mapa táctico interactivo del ARA Guaraní (1958)"></div>
+  <div class="layout">
+    <main class="map-wrap">
+      <div id="map" role="region" aria-label="Mapa táctico interactivo del ARA Guaraní (1958)"></div>
+    </main>
 
-    <aside aria-label="Panel de métricas, escenarios y cajas prioritarias de sonar">
+    <aside class="sidebar" aria-label="Panel de métricas, escenarios y cajas prioritarias de sonar">
       <div class="kpi-grid">
-        <div class="kpi"><div class="v" id="kpi-depth">{stats_c['map_depth_m']:.0f} m</div><div class="k">Profundidad <abbr title="Máximo a posteriori">MAP</abbr> (borde plataforma)</div></div>
+        <div class="kpi"><div class="v" id="kpi-depth">{stats_c['map_depth_m']:.0f} m</div><div class="k" id="kpi-depth-label">Profundidad <abbr title="Máximo a posteriori">MAP</abbr> (borde plataforma)</div></div>
         <div class="kpi"><div class="v" id="kpi-lt500">{_fmt_es(100*(stats_c['p_shelf_lt200m']+stats_c['p_upper_200_500m']), 1)}%</div><div class="k">Probabilidad en &lt; 500 m</div></div>
-        <div class="kpi"><div class="v">{_fmt_es(stats_c['mb_mapped_90_pct'], 2)}%</div><div class="k">Zona 90% con multihaz GMRT</div></div>
-        <div class="kpi"><div class="v" id="kpi-bnp">{_fmt_es(100*stats_c['bnp161_hpd_level'], 1)}% HPD</div><div class="k">Posición B.N.P. 62/919 (indep.)</div></div>
+        <div class="kpi"><div class="v" id="kpi-mb90">{_fmt_es(stats_c['mb_mapped_90_pct'], 2)}%</div><div class="k">Zona 90% con multihaz GMRT</div></div>
+        <div class="kpi"><div class="v" id="kpi-bnp">{_fmt_es(100*stats_c['bnp161_hpd_level'], 1)}% HPD</div><div class="k" id="kpi-bnp-label">Posición B.N.P. 62/919 (indep.)</div></div>
       </div>
 
       <h2>Escenario Bayesiano Activo</h2>
-      <div class="scen-bar" role="radiogroup" aria-label="Selector de escenario bayesiano">
+      <div class="scen-bar" role="group" aria-label="Selector de escenario bayesiano">
         <button type="button" class="scen-btn active" data-scen="C" aria-pressed="true">Consenso (C)</button>
         <button type="button" class="scen-btn" data-scen="A" aria-pressed="false">Rápido (A)</button>
         <button type="button" class="scen-btn" data-scen="B" aria-pressed="false">Deriva (B)</button>
@@ -711,40 +844,70 @@ def build_tactical_map(
         <table>
           <thead>
             <tr>
-              <th>Tier</th>
-              <th>Centro (WGS84)</th>
+              <th>Tier / Centro</th>
               <th>Prof. (m)</th>
-              <th>Área (km²)</th>
+              <th>km²</th>
               <th><abbr title="Probabilidad de Contención">POC</abbr></th>
               <th><abbr title="Probabilidad de Éxito de Detección">POS</abbr></th>
-              <th><abbr title="Horas de barrido AUV 300 m">AUV</abbr> (h)</th>
-              <th><abbr title="Porcentaje cubierto por multihaz público GMRT v4.3">MB% (GMRT)</abbr></th>
+              <th><abbr title="Horas de barrido AUV 300 m">AUV (h)</abbr></th>
+              <th><abbr title="Cobertura multihaz pública GMRT v4.3 (0,0% en las 4 cajas)">MB%</abbr></th>
             </tr>
           </thead>
           <tbody>{''.join(box_rows_html)}</tbody>
         </table>
       </div>
-      <div class="note">Toque cualquier fila para enfocar esa caja en el mapa. En IBCSO v2, <em>RV Polarstern</em> PS97 cubre 18,3% de Tier 1B y el 61,7% de la plataforma 0–200 m tiene sondajes pesqueros Olex.</div>
+      <div class="note">Toque cualquier fila para enfocar esa caja. MB% refiere a GMRT v4.3; en IBCSO v2, <em>RV Polarstern</em> PS97 cubre 18,3% de Tier 1B y 61,7% de la plataforma 0–200 m tiene sondajes pesqueros Olex.</div>
 
       <h2>Referencias de Capas</h2>
       <div class="legend-grid">
         <div class="legend-item"><span class="swatch" style="background:linear-gradient(90deg,#006961,#e89a2c,#af4230);"></span> Mapa de calor bayesiano (escenario activo)</div>
-        <div class="legend-item"><span class="swatch-line" style="border-top:2px solid #ffeb99;"></span> Contornos HPD: 50% (sólido), 80% y 90% (punteado)</div>
+        <div class="legend-item"><span class="swatch-line" id="leg-hpd"></span> Contornos HPD: 50% (sólido), 80% y 90% (punteado)</div>
         <div class="legend-item"><span class="swatch" style="background:#38dcd1; opacity:0.65;"></span> Cobertura real GMRT multihaz pública ({_fmt_es(gmrt_0_500_pct, 2)}% en 0–500 m)</div>
-        <div class="legend-item"><span class="swatch" style="border:2px solid #ffd166; background:transparent;"></span> Tier 1A / 1B (naranja) · Tier 2 (turquesa) · Tier 3 (celeste) + 49 líneas AUV</div>
-        <div class="legend-item"><span class="swatch-dot" style="background:#ff3b30; border:2px solid #fff;"></span> MAP Consenso · <span class="swatch-dot" style="background:#ffd166; border:2px solid #fff;"></span> 7 mn S Cabo Hall · <span class="swatch-dot" style="background:#ff8c42; border:2px solid #fff;"></span> Petróleo · <span class="swatch-dot" style="background:#fff; border:2px solid #ff4d6d;"></span> B.N.P. 62/919</div>
-        <div class="legend-item"><span class="swatch" style="background:#66e4cd;"></span> Boyas satelitales reales NOAA GDP (96 h desde Cabo Hall)</div>
+        <div class="legend-item"><span class="swatch" id="leg-box" style="border:2px solid #ffd166; background:transparent;"></span> Cajas Tier 1A–3 + 49 líneas AUV (240 m)</div>
+        <div class="legend-item"><span class="swatch" id="leg-drifter" style="background:#66e4cd;"></span> Boyas satelitales reales NOAA GDP (96 h)</div>
+        <div class="legend-dots">
+          <span class="legend-dot-item"><span class="swatch-dot" style="background:#ff3b30; border:2px solid #fff;"></span> MAP escenario</span>
+          <span class="legend-dot-item"><span class="swatch-dot" style="background:#ffd166; border:2px solid #fff;"></span> 7 mn S Cabo Hall</span>
+          <span class="legend-dot-item"><span class="swatch-dot" style="background:#ff8c42; border:2px solid #fff;"></span> Petróleo (8 mn)</span>
+          <span class="legend-dot-item"><span class="swatch-dot" style="background:#fff; border:2px solid #ff4d6d;"></span> B.N.P. 62/919</span>
+        </div>
       </div>
 
       <h2>Validación sin Circularidad</h2>
       <p style="margin:4px 0;">El posterior Consenso usa exclusivamente el último contacto radial (7 mn S Cabo Hall), afloramiento de fueloil Bunker C (8 mn SW Cabo Buen Suceso), varamiento de restos en Isla de los Estados (<em>ARA Diaguita</em>, 19/10) y batimetría GMRT. La posición oficial de honores de 1959 (<b>B.N.P. 62/919, Mv. 161° / 6,5 mn</b>) cae de forma independiente dentro del contorno <b>{_fmt_es(100*stats_c['bnp161_hpd_level'], 1)}% HPD</b> (y a {_fmt_es(scen_b_dist_bnp_km, 2)} km del MAP del escenario B de deriva/navegación averiada).</p>
-      <div class="note">Toque las cajas, hitos o trayectorias para abrir sus metadatos. Use el botón <b>☰ Capas</b> (arriba a la derecha del mapa) para cambiar el mapa base o activar boyas reales y multihaz.</div>
+      <div class="note">Toque las cajas, hitos o boyas para abrir metadatos. Use <b>☰ Capas</b> (arriba a la derecha del mapa) para cambiar mapa base o activar boyas reales y multihaz.</div>
     </aside>
-  </main>
+  </div>
 
-  <script>const DATA = {json.dumps(payload, separators=(",", ":"))};</script>
+  <script>const DATA = {json.dumps(payload, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")};</script>
   <script src="{LEAFLET_JS_URL}" integrity="{LEAFLET_JS_SRI}" crossorigin=""></script>
   <script>
+    // Scenario metadata & KPI updates work even offline when Leaflet CDN is unavailable
+    let onScenarioMapSync = null;
+    function applyScenarioUI(code) {{
+      const meta = DATA.scenarioMeta[code];
+      if (!meta) return;
+      document.getElementById('hdr-map-label').textContent = meta.shortLabel;
+      document.getElementById('hdr-map').textContent = meta.mapCoord;
+      document.getElementById('hdr-map-depth').textContent = meta.depth;
+      document.getElementById('kpi-depth').textContent = meta.depth;
+      document.getElementById('kpi-depth-label').innerHTML = meta.depthSub.replace('MAP', '<abbr title="Máximo a posteriori">MAP</abbr>');
+      document.getElementById('kpi-lt500').textContent = meta.lt500;
+      document.getElementById('kpi-mb90').textContent = meta.mb90;
+      document.getElementById('kpi-bnp').textContent = meta.bnp_hpd;
+      document.getElementById('kpi-bnp-label').textContent = meta.bnpLabel;
+      document.getElementById('scen-caption').innerHTML = `${{meta.name}} · Área 90% <abbr title="Región de Máxima Densidad Posterior">HPD</abbr>: ${{meta.hpd90_km2}}`;
+      document.querySelectorAll('.scen-btn').forEach(btn => {{
+        const active = btn.dataset.scen === code;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      }});
+      if (onScenarioMapSync) onScenarioMapSync(code, meta);
+    }}
+    document.querySelectorAll('.scen-btn').forEach(btn => {{
+      btn.addEventListener('click', () => applyScenarioUI(btn.dataset.scen));
+    }});
+
     if (typeof L !== 'undefined') {{
       const DEFAULT_CENTER = [-55.05, -65.47];
       const DEFAULT_ZOOM = window.innerWidth < 600 ? 9 : 10;
@@ -757,7 +920,20 @@ def build_tactical_map(
       }});
       const mapEl = document.getElementById('map');
 
-      // Base layer 1 (Default): Self-hosted dark naval GMRT v4.3 shaded bathymetry + dark-tinted keyless Esri fallback outside GMRT bounds
+      // Explicit z-index panes guarantee opaque basemaps can NEVER paint over heatmaps or multibeam on roundtrips!
+      map.createPane('bathyBasePane');
+      map.getPane('bathyBasePane').style.zIndex = 250;
+      map.getPane('bathyBasePane').style.pointerEvents = 'none';
+
+      map.createPane('heatPane');
+      map.getPane('heatPane').style.zIndex = 320;
+      map.getPane('heatPane').style.pointerEvents = 'none';
+
+      map.createPane('mbPane');
+      map.getPane('mbPane').style.zIndex = 350;
+      map.getPane('mbPane').style.pointerEvents = 'none';
+
+      // Base layer 1 (Default): Seamless Mercator-warped GMRT v4.3 dark mosaic + keyless dark-tinted Esri outer ocean
       const darkOuterTiles = L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{{z}}/{{y}}/{{x}}',
         {{
@@ -767,34 +943,33 @@ def build_tactical_map(
           className: 'dark-ocean-tiles'
         }}
       );
-      const darkBaseLayers = [darkOuterTiles];
-      if (DATA.regionalBathy && DATA.regionalBounds) {{
-        darkBaseLayers.push(L.imageOverlay(DATA.regionalBathy, DATA.regionalBounds, {{ interactive: false, opacity: 1.0 }}));
-      }}
-      darkBaseLayers.push(L.imageOverlay(DATA.priorityBathy, DATA.bathyBounds, {{ interactive: false, opacity: 1.0 }}));
-      const darkBase = L.layerGroup(darkBaseLayers).addTo(map);
+      const darkMosaicOverlay = L.imageOverlay(DATA.darkMosaic, DATA.mosaicBounds, {{
+        pane: 'bathyBasePane',
+        interactive: false,
+        opacity: 1.0
+      }});
+      const darkBase = L.layerGroup([darkOuterTiles, darkMosaicOverlay]).addTo(map);
 
-      // Base layer 2 (Alternate): Keyless Esri Ocean + Ocean Reference labels (maxNativeZoom=10 prevents "Map data not yet available"!)
+      // Base layer 2 (Alternate): Keyless Esri Ocean (maxNativeZoom=10) + Ocean Reference capped at z11 so text never blurs at z12..14
       const esriBaseTiles = L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{{z}}/{{y}}/{{x}}',
         {{ attribution: 'Tiles &copy; Esri Ocean · GMRT v4.3 · NOAA', maxNativeZoom: 10, maxZoom: 15 }}
       );
       const esriRefTiles = L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Reference/MapServer/tile/{{z}}/{{y}}/{{x}}',
-        {{ maxNativeZoom: 10, maxZoom: 15, opacity: 0.9 }}
+        {{ maxNativeZoom: 10, maxZoom: 11, opacity: 0.85 }}
       );
       const esriOcean = L.layerGroup([esriBaseTiles, esriRefTiles]);
 
-      // Heatmaps & per-scenario HPD contours (mutually exclusive!)
-      let currentScen = 'C';
+      // Heatmaps & per-scenario HPD contours inside dedicated heatPane
       let currentOpacity = 0.85;
       let isLightBase = false;
 
       const heatLayers = {{
-        C: L.imageOverlay(DATA.heat.C, DATA.postBounds, {{ interactive: false, opacity: currentOpacity }}),
-        A: L.imageOverlay(DATA.heat.A, DATA.postBounds, {{ interactive: false, opacity: currentOpacity }}),
-        B: L.imageOverlay(DATA.heat.B, DATA.postBounds, {{ interactive: false, opacity: currentOpacity }}),
-        D: L.imageOverlay(DATA.heat.D, DATA.postBounds, {{ interactive: false, opacity: currentOpacity }})
+        C: L.imageOverlay(DATA.heat.C, DATA.postBounds, {{ pane: 'heatPane', interactive: false, opacity: currentOpacity }}),
+        A: L.imageOverlay(DATA.heat.A, DATA.postBounds, {{ pane: 'heatPane', interactive: false, opacity: currentOpacity }}),
+        B: L.imageOverlay(DATA.heat.B, DATA.postBounds, {{ pane: 'heatPane', interactive: false, opacity: currentOpacity }}),
+        D: L.imageOverlay(DATA.heat.D, DATA.postBounds, {{ pane: 'heatPane', interactive: false, opacity: currentOpacity }})
       }};
       const activeHeatGroup = L.layerGroup([heatLayers.C]).addTo(map);
 
@@ -822,7 +997,7 @@ def build_tactical_map(
       }});
       const activeHpdGroup = L.layerGroup([hpdLayers.C]).addTo(map);
 
-      const mbLayer = L.imageOverlay(DATA.mbMask, DATA.bathyBounds, {{ interactive: false, opacity: 0.82 }}).addTo(map);
+      const mbLayer = L.imageOverlay(DATA.mbMask, DATA.bathyBounds, {{ pane: 'mbPane', interactive: false, opacity: 0.80 }}).addTo(map);
 
       function isobathStyle(f) {{
         const el = f.properties.elevation_m;
@@ -835,13 +1010,13 @@ def build_tactical_map(
         }}
         return {{
           color: el === 0 ? '#d9cbb3' : (el === -200 ? '#66e4cd' : '#4a7a96'),
-          weight: el === 0 ? 1.6 : (el === -200 ? 1.4 : 0.8),
-          opacity: el === 0 ? 0.92 : 0.62
+          weight: el === 0 ? 1.5 : (el === -200 ? 1.35 : 0.8),
+          opacity: el === 0 ? 0.88 : 0.60
         }};
       }}
       const isobathLayer = L.geoJSON(DATA.isobaths, {{ interactive: false, style: isobathStyle }}).addTo(map);
 
-      // Add non-interactive AUV tracklines BEFORE priority boxes so 100% of clicks inside Tier 1A/1B reach box popups!
+      // Non-interactive AUV tracklines added BEFORE priority boxes so 100% of clicks inside boxes open popups
       function trackStyle() {{
         return {{
           color: isLightBase ? '#5c3b00' : '#fff3b0',
@@ -855,7 +1030,11 @@ def build_tactical_map(
       const lightBoxColors = {{ 'Tier 1A': '#b35900', 'Tier 1B': '#9e2a2b', 'Tier 2': '#006d77', 'Tier 3': '#1d4e89' }};
       const boxLayersByTier = {{}};
       const fmtEs = (n, d) => Number(n).toFixed(d).replace('.', ',');
-      const popupMaxW = () => Math.min(280, Math.max(200, window.innerWidth - 56));
+      const popupOpts = () => ({{
+        maxWidth: Math.min(275, Math.max(200, window.innerWidth - 76)),
+        autoPanPaddingTopLeft: L.point(64, 68),
+        autoPanPaddingBottomRight: L.point(16, 20)
+      }});
 
       function boxStyle(f) {{
         const palette = isLightBase ? lightBoxColors : darkBoxColors;
@@ -877,60 +1056,94 @@ def build_tactical_map(
             `Área oceánica: ${{fmtEs(p.ocean_area_km2, 1)}} km² · Pendiente med: ${{fmtEs(p.slope_median_deg, 1)}}°<br>` +
             `<b>POC:</b> ${{fmtEs(100*p.poc, 1)}}% · <b>POD:</b> ${{fmtEs(100*p.mean_pod, 1)}}% · <b>POS:</b> ${{fmtEs(100*p.pos, 1)}}%<br>` +
             `AUV (300 m): ${{fmtEs(p.auv_survey_hours, 1)}} h (${{p.trackline_km.toFixed(0)}} km) · MB GMRT: ${{fmtEs(p.multibeam_mapped_pct, 1)}}%`,
-            {{ maxWidth: popupMaxW() }}
+            popupOpts()
           );
         }}
       }}).addTo(map);
 
-      const drifterLayer = L.geoJSON(DATA.drifters, {{
-        style: f => ({{
+      function drifterStyle(f) {{
+        return {{
           color: f.properties.near_isla_estados ? (isLightBase ? '#006d77' : '#66e4cd') : (isLightBase ? '#1d4e89' : '#5885af'),
           weight: 1.5,
-          opacity: 0.72
-        }}),
+          opacity: isLightBase ? 0.85 : 0.72
+        }};
+      }}
+      const drifterLayer = L.geoJSON(DATA.drifters, {{
+        style: drifterStyle,
         onEachFeature: (f, l) => l.bindPopup(
           `<b>Boya NOAA GDP #${{f.properties.drifter_id}}</b><br>` +
           `Deriva 96 h: ${{fmtEs(f.properties.disp_nm, 1)}} mn · rumbo ${{fmtEs(f.properties.bearing_deg, 1)}}°<br>` +
           `Cerca de Isla de los Estados (&lt;35 km): ${{f.properties.near_isla_estados ? 'Sí' : 'No'}}`,
-          {{ maxWidth: popupMaxW() }}
+          popupOpts()
         )
       }});
 
       const fixLayer = L.layerGroup().addTo(map);
       const fixStyle = {{
-        map_peak: {{ color: '#fff', fillColor: '#ff3b30', radius: 7.5 }},
-        radio_position: {{ color: '#fff', fillColor: '#ffd166', radius: 6.5 }},
-        oil_slick: {{ color: '#fff', fillColor: '#ff8c42', radius: 6.5 }},
-        official_memorial: {{ color: '#ff4d6d', fillColor: '#ffffff', radius: 7.5 }}
+        radio_position: {{ color: '#fff', fillColor: '#ffd166', radius: 5.5 }},
+        oil_slick: {{ color: '#fff', fillColor: '#ff8c42', radius: 5.5 }},
+        official_memorial: {{ color: '#ff4d6d', fillColor: '#ffffff', radius: 6.5 }}
       }};
+      const fixMarkers = [];
       DATA.fixes.forEach(pt => {{
-        const st = fixStyle[pt.type] || {{ color: '#fff', fillColor: '#66e4cd', radius: 5.5 }};
-        L.circleMarker([pt.lat, pt.lon], {{ ...st, weight: 2, fillOpacity: 0.94 }})
-          .bindPopup(`<b>${{pt.label}}</b><br><span style="font-variant-numeric:tabular-nums;">${{pt.lat.toFixed(5)}}°, ${{pt.lon.toFixed(5)}}°</span>`, {{ maxWidth: popupMaxW() }})
+        const st = fixStyle[pt.type] || {{ color: '#fff', fillColor: '#66e4cd', radius: 5 }};
+        const m = L.circleMarker([pt.lat, pt.lon], {{ ...st, weight: 2, fillOpacity: 0.94 }})
+          .bindPopup(`<b>${{pt.label}}</b><br><span style="font-variant-numeric:tabular-nums;">${{pt.lat.toFixed(5)}}°, ${{pt.lon.toFixed(5)}}°</span>`, popupOpts())
           .addTo(fixLayer);
+        fixMarkers.push({{ marker: m, baseRadius: st.radius }});
       }});
 
+      // Dedicated active-scenario MAP marker that tracks Scenario C/A/B/D peak dynamically!
+      const initMeta = DATA.scenarioMeta.C;
+      const activeMapMarker = L.circleMarker([initMeta.mapLat, initMeta.mapLon], {{
+        color: '#fff', fillColor: '#ff3b30', radius: 6.8, weight: 2.2, fillOpacity: 0.96
+      }})
+        .bindPopup(`<b>MAP ${{initMeta.name}} (${{initMeta.depth}})</b><br><span style="font-variant-numeric:tabular-nums;">${{initMeta.mapLat.toFixed(5)}}°, ${{initMeta.mapLon.toFixed(5)}}°</span>`, popupOpts())
+        .addTo(fixLayer);
+
+      // Scale clustered markers slightly larger when zoomed in (>=11) for crisp separation
+      map.on('zoomend', () => {{
+        const z = map.getZoom();
+        const boost = z >= 11 ? 1.5 : 0.0;
+        fixMarkers.forEach(item => item.marker.setRadius(item.baseRadius + boost));
+        activeMapMarker.setRadius(6.8 + boost);
+      }});
+
+      // Non-overlapping, zoom-gated Spanish geographic labels
       const lmLayer = L.layerGroup().addTo(map);
+      const zoomGatedLabels = [];
       DATA.landmarks.forEach(lm => {{
         L.circleMarker([lm.lat, lm.lon], {{
-          color: '#c9d2cc', fillColor: '#0a2233', radius: 3.5, weight: 1.2, fillOpacity: 0.9, interactive: !lm.permanent
+          color: '#c9d2cc', fillColor: '#0a2233', radius: 3.2, weight: 1.2, fillOpacity: 0.9, interactive: !lm.permanent
         }})
           .bindTooltip(lm.name, {{ direction: 'top', opacity: 0.9 }})
           .addTo(lmLayer);
         if (lm.permanent) {{
-          L.marker([lm.lat, lm.lon], {{
+          const lbl = L.marker([lm.lat, lm.lon], {{
             interactive: false,
             icon: L.divIcon({{
               className: 'geo-label',
               html: lm.name,
               iconSize: null,
-              iconAnchor: [-6, 12]
+              iconAnchor: lm.anchor
             }})
-          }}).addTo(lmLayer);
+          }});
+          zoomGatedLabels.push({{ marker: lbl, minZoom: lm.minZoom }});
         }}
       }});
+      function syncZoomLabels() {{
+        const z = map.getZoom();
+        zoomGatedLabels.forEach(item => {{
+          const want = z >= item.minZoom;
+          const has = lmLayer.hasLayer(item.marker);
+          if (want && !has) item.marker.addTo(lmLayer);
+          if (!want && has) lmLayer.removeLayer(item.marker);
+        }});
+      }}
+      syncZoomLabels();
+      map.on('zoomend', syncZoomLabels);
 
-      // Collapsed dark layers control (never buries mobile map or Estrecho de Le Maire!)
+      // Collapsed dark layers control with explicit mobile close bar so ALL 11 layers are visible on 390x664!
       const layersCtrl = L.control.layers(
         {{
           'Carta Naval Oscura (GMRT v4.3)': darkBase,
@@ -950,14 +1163,39 @@ def build_tactical_map(
         {{ collapsed: true }}
       ).addTo(map);
 
-      // Auto-collapse layers panel on map tap or popup open so popups are never sliced behind it
-      map.on('popupopen click', () => {{
+      // Inject mobile drawer close header inside Leaflet layers form
+      const layersForm = layersCtrl._container.querySelector('.leaflet-control-layers-list');
+      if (layersForm) {{
+        const closeBar = document.createElement('div');
+        closeBar.className = 'layers-close-bar';
+        closeBar.innerHTML = '<span>Capas del Mapa</span><button type="button" class="layers-close-btn" aria-label="Cerrar panel de capas">Cerrar ✕</button>';
+        layersForm.insertBefore(closeBar, layersForm.firstChild);
+        closeBar.querySelector('.layers-close-btn').addEventListener('click', (ev) => {{
+          ev.stopPropagation();
+          layersCtrl.collapse();
+        }});
+      }}
+
+      // Auto-collapse layers panel on map tap/popupopen + dynamically keep popup maxWidth fresh after resize
+      map.on('click', () => {{
         if (layersCtrl._container && layersCtrl._container.classList.contains('leaflet-control-layers-expanded')) {{
           layersCtrl.collapse();
         }}
       }});
+      map.on('popupopen', (e) => {{
+        if (layersCtrl._container && layersCtrl._container.classList.contains('leaflet-control-layers-expanded')) {{
+          layersCtrl.collapse();
+        }}
+        if (e.popup) {{
+          const opts = popupOpts();
+          e.popup.options.maxWidth = opts.maxWidth;
+          e.popup.options.autoPanPaddingTopLeft = opts.autoPanPaddingTopLeft;
+          e.popup.options.autoPanPaddingBottomRight = opts.autoPanPaddingBottomRight;
+          e.popup.update();
+        }}
+      }});
 
-      // Adjust overlay stroke contrast dynamically when switching dark vs light Esri basemap
+      // Restyle ALL vector overlays + sidebar legend swatches when switching Dark vs Light Esri basemap
       map.on('baselayerchange', (e) => {{
         isLightBase = (e.name === 'Océano (Esri)');
         mapEl.classList.toggle('light-basemap', isLightBase);
@@ -965,12 +1203,18 @@ def build_tactical_map(
         isobathLayer.setStyle(isobathStyle);
         boxLayer.setStyle(boxStyle);
         trackLayer.setStyle(trackStyle);
+        drifterLayer.setStyle(drifterStyle);
+        const legHpd = document.getElementById('leg-hpd');
+        const legBox = document.getElementById('leg-box');
+        const legDr = document.getElementById('leg-drifter');
+        if (legHpd) legHpd.style.borderTopColor = isLightBase ? '#8b1e00' : '#ffeb99';
+        if (legBox) legBox.style.borderColor = isLightBase ? '#b35900' : '#ffd166';
+        if (legDr) legDr.style.background = isLightBase ? '#006d77' : '#66e4cd';
       }});
 
-      // Mutually exclusive Scenario switcher updating heatmap + HPD contours + KPI cards
-      function setScenario(code) {{
+      // Sync map heatmap, HPD contours, and active red MAP marker whenever Scenario changes
+      onScenarioMapSync = (code, meta) => {{
         if (!heatLayers[code]) return;
-        currentScen = code;
         activeHeatGroup.clearLayers();
         heatLayers[code].setOpacity(currentOpacity);
         activeHeatGroup.addLayer(heatLayers[code]);
@@ -978,22 +1222,11 @@ def build_tactical_map(
         activeHpdGroup.clearLayers();
         activeHpdGroup.addLayer(hpdLayers[code]);
 
-        const meta = DATA.scenarioMeta[code];
-        document.getElementById('kpi-depth').textContent = meta.depth;
-        document.getElementById('kpi-lt500').textContent = meta.lt500;
-        document.getElementById('kpi-bnp').textContent = meta.bnp_hpd;
-        document.getElementById('hdr-map').textContent = meta.map_coord;
-        document.getElementById('scen-caption').innerHTML = `${{meta.name}} · Área 90% <abbr title="Región de Máxima Densidad Posterior">HPD</abbr>: ${{meta.hpd90_km2}}`;
-
-        document.querySelectorAll('.scen-btn').forEach(btn => {{
-          const active = btn.dataset.scen === code;
-          btn.classList.toggle('active', active);
-          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-        }});
-      }}
-      document.querySelectorAll('.scen-btn').forEach(btn => {{
-        btn.addEventListener('click', () => setScenario(btn.dataset.scen));
-      }});
+        activeMapMarker.setLatLng([meta.mapLat, meta.mapLon]);
+        activeMapMarker.setPopupContent(
+          `<b>MAP ${{meta.name}} (${{meta.depth}})</b><br><span style="font-variant-numeric:tabular-nums;">${{meta.mapLat.toFixed(5)}}°, ${{meta.mapLon.toFixed(5)}}°</span>`
+        );
+      }};
 
       // Opacity slider
       const opSlider = document.getElementById('heat-opacity');
@@ -1009,34 +1242,54 @@ def build_tactical_map(
         map.setView(DEFAULT_CENTER, DEFAULT_ZOOM, {{ animate: true }});
       }});
       document.getElementById('btn-fit-corridor').addEventListener('click', () => {{
-        const bounds = DATA.regionalBounds || DATA.bathyBounds;
-        map.fitBounds(bounds, {{ padding: [18, 18] }});
+        map.fitBounds(DATA.mosaicBounds, {{ padding: [18, 18] }});
       }});
 
-      // Clickable priority-box table rows -> zoom to box & open popup
+      // Clickable priority-box rows/buttons -> ensure boxLayer is visible, fit with clear top padding for popup, then openPopup!
       function focusTier(tier) {{
         const layer = boxLayersByTier[tier];
         if (!layer) return;
-        map.fitBounds(layer.getBounds(), {{ padding: [48, 48], maxZoom: 12 }});
-        layer.openPopup();
-        if (window.innerWidth <= 900) {{
+        if (!map.hasLayer(boxLayer)) {{
+          boxLayer.addTo(map);
+        }}
+        const isMob = window.innerWidth <= 900;
+        if (isMob) {{
           mapEl.scrollIntoView({{ behavior: 'smooth', block: 'start' }});
         }}
+        const openAfterMove = () => layer.openPopup();
+        map.once('moveend', openAfterMove);
+        map.fitBounds(layer.getBounds(), {{
+          paddingTopLeft: isMob ? [64, 170] : [48, 48],
+          paddingBottomRight: isMob ? [20, 24] : [48, 48],
+          maxZoom: 12,
+          animate: false
+        }});
+        // Fallback in case map bounds didn't change and moveend doesn't fire
+        setTimeout(() => {{
+          map.off('moveend', openAfterMove);
+          if (!layer.isPopupOpen()) layer.openPopup();
+        }}, 60);
       }}
-      document.querySelectorAll('tr.box-row').forEach(row => {{
-        row.addEventListener('click', () => focusTier(row.dataset.tier));
-        row.addEventListener('keydown', (ev) => {{
-          if (ev.key === 'Enter' || ev.key === ' ') {{
-            ev.preventDefault();
-            focusTier(row.dataset.tier);
-          }}
+      document.querySelectorAll('.tier-btn').forEach(btn => {{
+        btn.addEventListener('click', (ev) => {{
+          ev.stopPropagation();
+          focusTier(btn.dataset.tier);
         }});
       }});
+      document.querySelectorAll('tr.box-row').forEach(row => {{
+        row.addEventListener('click', () => focusTier(row.dataset.tier));
+      }});
     }} else {{
+      // Disable map-only controls cleanly while keeping Scenario KPI switcher functional offline!
+      ['heat-opacity', 'btn-center-map', 'btn-fit-corridor'].forEach(id => {{
+        const el = document.getElementById(id);
+        if (el) el.disabled = true;
+      }});
+      document.querySelectorAll('.tier-btn').forEach(btn => {{ btn.disabled = true; }});
       document.getElementById('map').innerHTML =
         '<div style="padding:24px;color:#d6e4ea;max-width:560px;">' +
         '<h2 style="margin-top:0;color:#66e4cd;">Modo sin conexión</h2>' +
-        '<p>El CDN de Leaflet no está disponible en este momento. Puede consultar las métricas y cajas prioritarias en el panel de datos, o abrir las 6 láminas estáticas de alta resolución:</p>' +
+        '<p>El CDN de Leaflet no está disponible en este momento. Los botones de Escenario siguen actualizando las métricas en el panel de datos, y puede abrir las 6 láminas estáticas de alta resolución:</p>' +
         '<ul style="line-height:1.7;">' +
         '<li><a style="color:#ffd166;" href="../figures/01-geodesy-convergences.png">01 · Geodesia y declinación IGRF-14 (1958)</a></li>' +
         '<li><a style="color:#ffd166;" href="../figures/02-october-1958-storm.png">02 · Temporal instrumental 1958 y marea de sicigia</a></li>' +

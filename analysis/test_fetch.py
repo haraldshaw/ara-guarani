@@ -234,10 +234,16 @@ def test_tactical_map_generates_valid_html(tmp_path: Path):
     assert 'rel="icon"' in content
     assert 'property="og:image"' in content
     assert 'name="twitter:card"' in content
-    assert '<main class="main">' in content
+    assert '<main class="map-wrap">' in content
+    assert "bathyBasePane" in content
+    assert "heatPane" in content
+    assert "drifterLayer.setStyle(drifterStyle)" in content
+    assert "Posición B.N.P. 62/919 (con prior)" in content
+    assert "kpi-mb90" in content
     assert "Isobata Coast" not in content
     assert "Consensus Physics MAP" not in content
-    assert "data:image/jpeg;base64," in content
+    assert "Isla Nueva (centroid)" not in content
+    assert "data:image/webp;base64," in content
     # Entry redirect page must also carry OG/Twitter cards, favicon, and history-replacing redirect
     idx_html = (ROOT / "index.html").read_text(encoding="utf-8")
     assert 'property="og:image"' in idx_html
