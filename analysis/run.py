@@ -234,6 +234,7 @@ def main(argv: list[str] | None = None) -> None:
         pos_df, bathy_priority, bundle, boxes_df, boxes_geojson, tracks_geojson, drifter_val_df,
         out_path=RESULTS / "tactical_map.html",
         mb_summary=mb_summary,
+        bathy_regional=bathy_regional,
     )
 
     # Write concise machine-readable run summary JSON

@@ -216,9 +216,31 @@ def test_tactical_map_generates_valid_html(tmp_path: Path):
         bundle["grid_lats"], bundle["grid_lons"], bundle["posteriors"]["scenario_C_consensus"], b_pri, n_boxes=2
     )
     out_html = tmp_path / "tactical_test.html"
-    build_tactical_map(pos_df, b_pri, bundle, boxes_df, boxes_geo, tracks_geo, drifter_val, out_html, mb_summary=mb_summary)
+    build_tactical_map(
+        pos_df, b_pri, bundle, boxes_df, boxes_geo, tracks_geo, drifter_val, out_html,
+        mb_summary=mb_summary, bathy_regional=b_reg,
+    )
     content = out_html.read_text(encoding="utf-8")
     assert "<!DOCTYPE html>" in content
     assert "ARA GUARANÍ (R-7)" in content
     assert "Tier 1A" in content
     assert "const DATA =" in content
+    # Regression assertions from Blind Web QA Audit (Blockers #1-#3, High #4-#6, Medium #7-#11)
+    assert "cartocdn.com" not in content
+    assert "maxNativeZoom: 10" in content
+    assert "collapsed: true" in content
+    assert "L.geoJSON(DATA.tracks, { interactive: false" in content
+    assert 'integrity="sha256-' in content
+    assert 'rel="icon"' in content
+    assert 'property="og:image"' in content
+    assert 'name="twitter:card"' in content
+    assert '<main class="main">' in content
+    assert "Isobata Coast" not in content
+    assert "Consensus Physics MAP" not in content
+    assert "data:image/jpeg;base64," in content
+    # Entry redirect page must also carry OG/Twitter cards, favicon, and history-replacing redirect
+    idx_html = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert 'property="og:image"' in idx_html
+    assert 'name="twitter:card"' in idx_html
+    assert 'rel="icon"' in idx_html
+    assert "window.location.replace('results/tactical_map.html')" in idx_html
