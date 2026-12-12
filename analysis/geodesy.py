@@ -159,6 +159,8 @@ def project_fix(
     unit_m: float = NM_TO_M,
 ) -> tuple[float, float, float]:
     """Project (lon, lat) from landmark along true bearing = bearing_deg + declination_deg_e."""
+    if not all(np.isfinite([bearing_deg, distance_units, declination_deg_e, unit_m])):
+        raise ValueError("All numeric inputs to project_fix must be finite")
     if distance_units < 0.0:
         raise ValueError(f"distance_units must be non-negative, got {distance_units}")
     if unit_m <= 0.0:

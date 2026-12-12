@@ -2136,7 +2136,7 @@ def _plot_04_bayesian(
             [0.692, 0.356, 0.262, 0.198],
             "scenario_B_crippled_drift",
             stats_b,
-            "C. Scenario B — Crippled Drift (1.5–5 h)",
+            "C. Scenario B — Crippled Drift / Steam (0.5–5 h)",
             f"MAP {stats_b['dist_map_to_bnp161_km']:.2f} km from Mv 161°",
             f"Upper-slope · MAP {stats_b['dist_map_to_bnp161_km']:.2f} km from Mv 161° ({100*stats_b['bnp161_hpd_level']:.0f}% HPD)",
             False,
@@ -2192,7 +2192,6 @@ def _plot_05_bathymetry_sonar(
     tracks_geojson: dict,
     out_dir: Path,
     ibcso_summary: dict | None = None,
-    ibcso_boxes_df: pd.DataFrame | None = None,
 ) -> Path:
     stats_c = bundle["stats_by_scenario"]["scenario_C_consensus"]
     p_lt500_pct = 100.0 * (stats_c["p_shelf_lt200m"] + stats_c["p_upper_200_500m"])
@@ -2533,7 +2532,7 @@ def _plot_05_bathymetry_sonar(
     ax_tbl.set_yticks([])
     ax_tbl.set_xlim(0.0, 1.0)
     ax_tbl.set_ylim(0.0, 1.0)
-    _panel_kicker(ax_tbl, "C. Priority Sonar Box Plan (AUV 300 m SSS)", "4 boxes · 0% mapped", dark=True)
+    _panel_kicker(ax_tbl, "C. Priority Sonar Box Plan (AUV 300 m SSS)", "4 boxes · 0% GMRT MB", dark=True)
 
     col_xs = [0.025, 0.215, 0.405, 0.515, 0.625, 0.725, 0.835, 0.975]
     col_ha = ["left", "left", "right", "right", "right", "right", "right", "right"]
@@ -2760,7 +2759,7 @@ def _plot_06_sensitivity_search(
     # --- Right Panel: 3-Column Multi-Metric Sensitivity Matrix across ALL 10 Scenarios ---
     pretty_names = {
         "scenario_A_rapid_founder": "A. Rapid Founder (0–1.5 h)",
-        "scenario_B_crippled_drift": "B. Crippled Drift (1.5–5 h)",
+        "scenario_B_crippled_drift": "B. Crippled Drift/Steam (0.5–5 h)",
         "scenario_C_consensus": "C. Consensus (Recommended)",
         "scenario_D_with_bnp161": "D. Consensus + B.N.P. 62/919",
         "ablation_era5_raw": "Abl · ERA5 Raw Winds (1.0×)",
@@ -2929,7 +2928,6 @@ def build_all_figures(
     tide_hindcast_df: pd.DataFrame | None = None,
     tide_hindcast_summary: dict | None = None,
     ibcso_summary: dict | None = None,
-    ibcso_boxes_df: pd.DataFrame | None = None,
 ) -> list[Path]:
     """Generate all six 160-DPI publication-grade editorial PNG plates."""
     out_path = Path(out_dir)
@@ -2945,7 +2943,7 @@ def build_all_figures(
         _plot_04_bayesian(pos_df, bathy_priority, bundle, out_path),
         _plot_05_bathymetry_sonar(
             pos_df, bathy_priority, mb_summary, bundle, boxes_df, boxes_geojson, tracks_geojson, out_path,
-            ibcso_summary=ibcso_summary, ibcso_boxes_df=ibcso_boxes_df,
+            ibcso_summary=ibcso_summary,
         ),
         _plot_06_sensitivity_search(scen_df, boxes_df, curve_auv, curve_ship, out_path),
     ]

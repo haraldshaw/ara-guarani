@@ -1,7 +1,7 @@
 """Koopman/Stone acoustic detection model, optimal search theory, and operational sonar planner.
 
 Implements:
-1. Physical probability-of-detection (POD) grids for a 45.4 m x 10.1 m steel salvage tug
+1. Physical probability-of-detection (POD) grids for a 45.4 m x 10.2 m steel salvage tug
    (ARA Guaraní, US Army Design 254 + twin Babcock & Wilcox boilers) under:
    - ``auv_sss_300m``: towed/AUV side-scan sonar (300 m swath, 20% overlap -> 240 m
      effective swath @ 4 kn = 1.78 km²/hr).
@@ -87,7 +87,7 @@ def detection_probability_grid(
 ) -> np.ndarray:
     """Compute 2D acoustic Probability of Detection (POD) in [0, 1] on ``bathy``.
 
-    Models detectability of ARA Guaraní's 45.4 m x 10.1 m steel tug hull and twin
+    Models detectability of ARA Guaraní's 45.4 m x 10.2 m steel tug hull and twin
     Babcock & Wilcox boilers. Returns 0.0 on land, depth < 15 m, or depth > 3000 m.
     """
     if sensor not in VALID_SENSORS:

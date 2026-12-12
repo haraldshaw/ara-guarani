@@ -231,7 +231,7 @@ def build_tactical_map(
                  "cabo_buen_suceso", "bahia_buen_suceso", "estrecho_le_maire", "bahia_franklin", "isla_de_los_estados_e")
     ]
 
-    drifters_geo = _real_drifter_tracks_geojson(drifter_val_df, max_tracks=22)
+    drifters_geo = _real_drifter_tracks_geojson(drifter_val_df, max_tracks=50)
 
     # Build box table rows HTML
     box_rows_html = []

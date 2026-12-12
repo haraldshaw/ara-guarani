@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np
+import pandas as pd
 import pytest
 from shapely.geometry import Polygon, shape
 
@@ -538,3 +539,72 @@ def test_ibcso_v2_coverage_audit_cross_check():
     assert by_fix.loc["oil_slick_cbs_sw", "ibcso_tid"] == 17
     assert by_fix.loc["oil_slick_cbs_220", "ibcso_tid"] == 10
     assert len(box_df) == 0
+
+
+def test_ibcso_v2_per_box_overlap_area_conservation():
+    """Regression test (Audit R2 HIGH): per-box IBCSO fractions must use exact RasterPixelIsArea overlap weighting."""
+    from bathymetry import ibcso_coverage_audit
+    from geodesy import build_archival_positions, verified_declination_table
+
+    b_pri = load_gmrt("priority")
+    pos_df = build_archival_positions(verified_declination_table())
+    # Two adjacent non-overlapping shelf boxes sharing an exact lat boundary at -55.03682
+    boxes = pd.DataFrame(
+        [
+            {
+                "tier": "Tier 1A",
+                "lat_min": -55.07227,
+                "lat_max": -55.03682,
+                "lon_min": -65.58318,
+                "lon_max": -65.49907,
+                "center_lat": -55.05455,
+                "center_lon": -65.54112,
+                "ocean_area_km2": 21.216,
+            },
+            {
+                "tier": "Tier 1B",
+                "lat_min": -55.07500,
+                "lat_max": -55.02591,
+                "lon_min": -65.49907,
+                "lon_max": -65.43832,
+                "center_lat": -55.05045,
+                "center_lon": -65.46869,
+                "ocean_area_km2": 21.219,
+            },
+            {
+                "tier": "Tier 2",
+                "lat_min": -55.03682,
+                "lat_max": -55.00136,
+                "lon_min": -65.58318,
+                "lon_max": -65.49907,
+                "center_lat": -55.01909,
+                "center_lon": -65.54112,
+                "ocean_area_km2": 21.235,
+            },
+            {
+                "tier": "Tier 3",
+                "lat_min": -55.08045,
+                "lat_max": -55.03136,
+                "lon_min": -65.64393,
+                "lon_max": -65.58318,
+                "center_lat": -55.05591,
+                "center_lon": -65.61355,
+                "ocean_area_km2": 21.216,
+            },
+        ]
+    )
+    _, _, box_df = ibcso_coverage_audit(b_pri, pos_df, boxes_df=boxes)
+    assert len(box_df) == 4
+    # Area conservation: each box's overlap-weighted IBCSO area must match its geometric area within 1.5%
+    for r_in, r_out in zip(boxes.itertuples(), box_df.itertuples()):
+        assert abs(r_out.area_km2_checked - r_in.ocean_area_km2) < 0.35
+        assert 25.5 < r_out.ibcso_eq_px < 27.5
+        pct_sum = r_out.multibeam_pct + r_out.singlebeam_pct + r_out.olex_pct + r_out.interp_unmapped_pct
+        assert 95.0 <= pct_sum <= 100.5
+    by_tier = box_df.set_index("tier")
+    # Tier 3 GAP98 overlap is ~2.2% (NOT >7% inflated by unfiltered crop!)
+    assert by_tier.loc["Tier 3", "multibeam_pct"] < 3.5
+    # Tier 1B Polarstern PS97 overlap is ~18.3%
+    assert 15.0 < by_tier.loc["Tier 1B", "polarstern_ps97_pct"] < 21.0
+    # Tier 1A unmapped is ~48.0%
+    assert 44.0 < by_tier.loc["Tier 1A", "interp_unmapped_pct"] < 52.0

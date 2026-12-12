@@ -256,11 +256,13 @@ def prepare(verbose: bool = True, cache_dir: Path | None = None) -> list[Path]:
 def verify_source_manifest(
     manifest_path: Path | None = None,
     cache_dir: Path | None = None,
+    require_all: bool = True,
 ) -> dict[str, str]:
     """Verify every cached dataset against the pinned SHA-256 manifest.
 
-    Fails closed (`RuntimeError`) if any file is missing, unreadable, contains an HTML error
-    payload, or does not match its recorded SHA-256 digest.
+    Fails closed (`RuntimeError`) if the manifest is empty, truncated (when `require_all=True`,
+    all 18 files from `manifest_files` must be present), or if any cached file is missing,
+    contains an HTML error payload, or does not match its recorded SHA-256 digest.
     """
     mpath = Path(manifest_path) if manifest_path is not None else (RESULTS / "sources.sha256")
     cdir = Path(cache_dir) if cache_dir is not None else CACHE
@@ -276,6 +278,18 @@ def verify_source_manifest(
         if len(parts) < 2:
             raise ValueError(f"Malformed manifest line in {mpath}: {raw_line!r}")
         expected[parts[1]] = parts[0].lower()
+
+    if not expected:
+        raise RuntimeError(f"SHA-256 manifest is empty (fail-closed): {mpath}")
+
+    if require_all:
+        required_names = {p.name for p in manifest_files(cdir)}
+        missing_from_manifest = sorted(required_names - set(expected.keys()))
+        if missing_from_manifest:
+            raise RuntimeError(
+                f"SHA-256 manifest {mpath.name} is truncated/incomplete (missing {len(missing_from_manifest)} entries): "
+                + ", ".join(missing_from_manifest[:6])
+            )
 
     mismatches: list[str] = []
     verified: dict[str, str] = {}
@@ -328,9 +342,9 @@ if __name__ == "__main__":
     print("Preparing ARA Guaraní (1958) public data cache...")
     prepare(verbose=True)
     manifest = RESULTS / "sources.sha256"
-    if args.refresh_manifest or not manifest.exists():
+    if args.refresh_manifest:
         m = write_source_manifest(manifest)
         print(f"Wrote SHA-256 manifest: {m}")
     else:
-        v = verify_source_manifest(manifest)
+        v = verify_source_manifest(manifest, require_all=True)
         print(f"Verified {len(v)} cached datasets against SHA-256 manifest: {manifest}")

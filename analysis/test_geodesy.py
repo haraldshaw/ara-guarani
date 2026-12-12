@@ -67,6 +67,10 @@ def test_isla_nueva_transit_kinematics_physical_bounds():
 
 
 def test_project_fix_rejects_negative_distance():
-    """Negative range must fail closed with ValueError."""
+    """Negative or non-finite range must fail closed with ValueError."""
     with pytest.raises(ValueError, match="non-negative"):
         project_fix("cabo_hall", 180.0, -5.0, 0.0)
+    with pytest.raises(ValueError, match="finite"):
+        project_fix("cabo_hall", 180.0, np.nan, 0.0)
+    with pytest.raises(ValueError, match="finite"):
+        project_fix("cabo_hall", 180.0, np.inf, 0.0)

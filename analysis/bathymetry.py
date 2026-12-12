@@ -428,7 +428,7 @@ def _classify_anomaly(
 ) -> tuple[int, str]:
     """Candidly distinguish geological ridges/hummocks from plausible wreck-scale anomalies.
 
-    ARA Guaraní is 45.4 m x 10.1 m (~6-10 m hull + superstructure relief), which on a 35 m
+    ARA Guaraní is 45.4 m x 10.2 m (~6-10 m hull + superstructure relief), which on a 35 m
     GMRT grid manifests as a compact <=15,000 m² mound protruding 3.5-15 m above a relatively
     smooth background seabed (annular RMS <= 2.5 m, SNR >= 3.0).
     """
@@ -751,40 +751,69 @@ def ibcso_coverage_audit(
                 }
             )
 
-        # Optional per-box IBCSO pixel composition audit for Tier 1A..3
+        # Optional per-box IBCSO exact RasterPixelIsArea fractional overlap-area audit for Tier 1A..3
+        # Uses exact intersection rectangle of each IBCSO pixel [lat0-(r+1)*dlat, lat0-r*dlat] x
+        # [lon0+c*dlon, lon0+(c+1)*dlon] with the sonar box, eliminating boundary inflation and
+        # cross-box double-counting while conserving exact spherical ocean area (km²).
         box_rows = []
         if boxes_df is not None and len(boxes_df) > 0:
             for brow in boxes_df.itertuples():
-                br0, bc0 = _px(float(brow.lat_max), float(brow.lon_min))
-                br1, bc1 = _px(float(brow.lat_min), float(brow.lon_max))
+                lat_lo = float(brow.lat_min)
+                lat_hi = float(brow.lat_max)
+                lon_lo = float(brow.lon_min)
+                lon_hi = float(brow.lon_max)
+                br0, bc0 = _px(lat_hi, lon_lo)
+                br1, bc1 = _px(lat_lo, lon_hi)
                 b_tid = np.array(im_tid.crop((bc0, br0, bc1 + 1, br1 + 1)))
                 b_rid = np.array(im_rid.crop((bc0, br0, bc1 + 1, br1 + 1)))
-                b_ocean = b_tid != 0
-                n_b = int(b_ocean.sum())
-                t_o = b_tid[b_ocean]
-                r_o = b_rid[b_ocean]
-                mb_n = int((t_o == 11).sum())
-                sb_n = int((t_o == 10).sum())
-                olex_n = int(((t_o == 17) | (r_o == 11019)).sum())
-                unm_n = int((t_o >= 40).sum())
-                ps97_n = int((r_o == 10857).sum())
-                gap98_n = int((r_o == 10847).sum())
+
+                r_idx = np.arange(br0, br1 + 1, dtype=np.float64)
+                c_idx = np.arange(bc0, bc1 + 1, dtype=np.float64)
+                if raster_type == 1:
+                    pix_lat_hi = lat0 - r_idx * dlat
+                    pix_lat_lo = lat0 - (r_idx + 1.0) * dlat
+                    pix_lon_lo = lon0 + c_idx * dlon
+                    pix_lon_hi = lon0 + (c_idx + 1.0) * dlon
+                else:
+                    pix_lat_hi = lat0 - (r_idx - 0.5) * dlat
+                    pix_lat_lo = lat0 - (r_idx + 0.5) * dlat
+                    pix_lon_lo = lon0 + (c_idx - 0.5) * dlon
+                    pix_lon_hi = lon0 + (c_idx + 0.5) * dlon
+
+                ov_lat = np.maximum(0.0, np.minimum(pix_lat_hi, lat_hi) - np.maximum(pix_lat_lo, lat_lo))
+                ov_lon = np.maximum(0.0, np.minimum(pix_lon_hi, lon_hi) - np.maximum(pix_lon_lo, lon_lo))
+                ov_lat_mid = 0.5 * (np.minimum(pix_lat_hi, lat_hi) + np.maximum(pix_lat_lo, lat_lo))
+                ov_dy_km = ov_lat * (111320.0 / 1000.0)
+                ov_dx_km = ov_lon[None, :] * (111320.0 / 1000.0) * np.cos(np.deg2rad(ov_lat_mid))[:, None]
+                ov_area_km2 = ov_dy_km[:, None] * ov_dx_km
+                frac_px = (ov_lat / dlat)[:, None] * (ov_lon / dlon)[None, :]
+
+                b_ocean = (b_tid != 0) & (ov_area_km2 > 0.0)
+                tot_area = float(ov_area_km2[b_ocean].sum())
+                tot_eq_px = float(frac_px[b_ocean].sum())
+                denom_a = max(tot_area, 1e-12)
+
+                mb_mask = b_ocean & (b_tid == 11)
+                ps97_mask = b_ocean & (b_rid == 10857)
+                gap98_mask = b_ocean & (b_rid == 10847)
+                sb_mask = b_ocean & (b_tid == 10)
+                olex_mask = b_ocean & ((b_tid == 17) | (b_rid == 11019))
+                unm_mask = b_ocean & (b_tid >= 40)
+
                 c_r, c_c = _px(float(brow.center_lat), float(brow.center_lon))
                 c_tid = int(im_tid.getpixel((c_c, c_r)))
                 c_rid = int(im_rid.getpixel((c_c, c_r)))
                 box_rows.append(
                     {
                         "tier": str(brow.tier),
-                        "ibcso_total_px": n_b,
-                        "multibeam_px": mb_n,
-                        "multibeam_pct": float(100.0 * mb_n / max(n_b, 1)),
-                        "polarstern_ps97_px": ps97_n,
-                        "gap98_px": gap98_n,
-                        "singlebeam_px": sb_n,
-                        "olex_px": olex_n,
-                        "olex_pct": float(100.0 * olex_n / max(n_b, 1)),
-                        "interp_unmapped_px": unm_n,
-                        "interp_unmapped_pct": float(100.0 * unm_n / max(n_b, 1)),
+                        "ibcso_eq_px": tot_eq_px,
+                        "area_km2_checked": tot_area,
+                        "multibeam_pct": float(100.0 * ov_area_km2[mb_mask].sum() / denom_a),
+                        "polarstern_ps97_pct": float(100.0 * ov_area_km2[ps97_mask].sum() / denom_a),
+                        "gap98_pct": float(100.0 * ov_area_km2[gap98_mask].sum() / denom_a),
+                        "singlebeam_pct": float(100.0 * ov_area_km2[sb_mask].sum() / denom_a),
+                        "olex_pct": float(100.0 * ov_area_km2[olex_mask].sum() / denom_a),
+                        "interp_unmapped_pct": float(100.0 * ov_area_km2[unm_mask].sum() / denom_a),
                         "center_ibcso_tid": c_tid,
                         "center_ibcso_rid": c_rid,
                         "center_ibcso_source": tid_labels.get(c_tid, f"TID {c_tid}"),

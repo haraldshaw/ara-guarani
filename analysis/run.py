@@ -104,10 +104,10 @@ def main(argv: list[str] | None = None) -> None:
     print("[1/7] Preparing & strictly verifying public dataset cache (SHA-256)...")
     prepare(verbose=True)
     manifest_path = RESULTS / "sources.sha256"
-    if args.refresh_manifest or not manifest_path.exists():
+    if args.refresh_manifest:
         write_source_manifest(manifest_path)
     else:
-        verified = verify_source_manifest(manifest_path)
+        verified = verify_source_manifest(manifest_path, require_all=True)
         print(f"  [verified  ] {len(verified)} cached datasets match {manifest_path.name}")
 
     print("[2/7] Running archival geodesy & IGRF-14 magnetic audit...")
@@ -229,7 +229,6 @@ def main(argv: list[str] | None = None) -> None:
         tide_hindcast_df=tide_hindcast_df,
         tide_hindcast_summary=tide_hindcast_summary,
         ibcso_summary=ibcso_summary,
-        ibcso_boxes_df=ibcso_boxes_df,
     )
     map_path = build_tactical_map(
         pos_df, bathy_priority, bundle, boxes_df, boxes_geojson, tracks_geojson, drifter_val_df,

@@ -36,14 +36,24 @@ def test_corrupted_cache_fails_closed_and_preserves_manifest(tmp_path: Path):
     orig_digest = sha256_file(good_file)
     manifest.write_text(f"{orig_digest}  igrf14coeffs.txt\n", encoding="utf-8")
 
-    # Verify clean baseline passes
-    ok = verify_source_manifest(manifest, fake_cache)
+    # Verify clean single-entry baseline passes when require_all=False
+    ok = verify_source_manifest(manifest, fake_cache, require_all=False)
     assert ok["igrf14coeffs.txt"] == orig_digest
+
+    # Default require_all=True MUST fail closed on a truncated 1-line manifest
+    with pytest.raises(RuntimeError, match="truncated/incomplete"):
+        verify_source_manifest(manifest, fake_cache, require_all=True)
+
+    # Empty manifest MUST fail closed even when require_all=False
+    empty_manifest = tmp_path / "empty.sha256"
+    empty_manifest.write_text("# comment only\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="empty"):
+        verify_source_manifest(empty_manifest, fake_cache, require_all=False)
 
     # Corrupt file with HTML 503 error page -> must FAIL CLOSED
     good_file.write_text("<html><body>503 Service Unavailable</body></html>", encoding="utf-8")
     with pytest.raises(RuntimeError, match="SHA-256 source manifest verification failed"):
-        verify_source_manifest(manifest, fake_cache)
+        verify_source_manifest(manifest, fake_cache, require_all=False)
 
     # Manifest must remain untouched
     assert orig_digest in manifest.read_text(encoding="utf-8")

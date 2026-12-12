@@ -1,5 +1,5 @@
-tier,ibcso_total_px,multibeam_px,multibeam_pct,polarstern_ps97_px,gap98_px,singlebeam_px,olex_px,olex_pct,interp_unmapped_px,interp_unmapped_pct,center_ibcso_tid,center_ibcso_rid,center_ibcso_source
-Tier 1A,36,1,2.7778,0,1,2,13,36.1111,20,55.5556,17,11019,Olex.xyz trawler grid (~500-1000m)
-Tier 1B,30,6,20.0000,6,0,1,15,50.0000,8,26.6667,17,11019,Olex.xyz trawler grid (~500-1000m)
-Tier 2,45,0,0.0000,0,0,2,41,91.1111,2,4.4444,17,11019,Olex.xyz trawler grid (~500-1000m)
-Tier 3,42,3,7.1429,0,3,0,22,52.3810,17,40.4762,17,11019,Olex.xyz trawler grid (~500-1000m)
+tier,ibcso_eq_px,area_km2_checked,multibeam_pct,polarstern_ps97_pct,gap98_pct,singlebeam_pct,olex_pct,interp_unmapped_pct,center_ibcso_tid,center_ibcso_rid,center_ibcso_source
+Tier 1A,26.3070,21.1679,1.0146,0.0000,1.0146,7.3322,43.6403,48.0129,17,11019,Olex.xyz trawler grid (~500-1000m)
+Tier 1B,26.3070,21.1700,18.2958,18.2958,0.0000,3.8001,53.9550,23.9490,17,11019,Olex.xyz trawler grid (~500-1000m)
+Tier 2,26.3070,21.1866,0.0000,0.0000,0.0000,1.2546,94.6736,4.0717,17,11019,Olex.xyz trawler grid (~500-1000m)
+Tier 3,26.3070,21.1672,2.1573,0.0000,2.1573,0.0000,56.1251,41.7176,17,11019,Olex.xyz trawler grid (~500-1000m)

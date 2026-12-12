@@ -1,6 +1,6 @@
 # Metodología y Reproducibilidad · ARA *Guaraní* (R-7, 1958)
 
-Este documento detalla cada etapa computacional del pipeline ([run.py](run.py)), las 18 fuentes públicas verificadas con SHA-256 en [sources.sha256](../results/sources.sha256), los **50 tests automatizados** y las limitaciones candidamente reportadas.
+Este documento detalla cada etapa computacional del pipeline ([run.py](run.py)), las 18 fuentes públicas verificadas con SHA-256 en [sources.sha256](../results/sources.sha256), los **51 tests automatizados** y las limitaciones candidamente reportadas.
 
 ## Ejecución reproducible
 
@@ -16,10 +16,10 @@ python3 -m venv .venv
 
 En NixOS, crear `.venv` y sustituir `.venv/bin/python` por `./scripts/py.sh` (que resuelve `libstdc++.so.6` y `libz.so.1` desde las salidas canónicas `gcc`/`zlib` de `/nix/store`). Para reutilizar una caché descargada previamente, definir `GUARANI_CACHE=/ruta/absoluta/cache`.
 
-- **Verificación fail-closed de SHA-256:** tanto `fetch.py` como `run.py` verifican cada archivo de `cache/` contra [sources.sha256](../results/sources.sha256) y abortan ante cualquier alteración o página HTML de error (usar `--refresh-manifest` solo al actualizar deliberadamente fuentes).
+- **Verificación fail-closed de SHA-256:** tanto `fetch.py` como `run.py` verifican todos los archivos de `cache/` contra [sources.sha256](../results/sources.sha256) (exigiendo manifiesto íntegro y no truncado) y abortan ante cualquier alteración, manifiesto faltante/incompleto o página HTML de error (usar `--refresh-manifest` solo al regenerar o actualizar deliberadamente fuentes).
 - **No ejecutar con `python -O`:** `run.py` exige `assert` habilitados (`__debug__ == True`) para validar los invariantes científicos publicados.
 - **Descarga total:** **~57 MB (`55 MiB`)** distribuidos en 18 archivos públicos en `cache/` (sin claves API ni paywalls).
-- **Tiempo de ejecución:** ~20–30 s completos en CPU con la caché poblada; suite de **50 tests** en ~20 s.
+- **Tiempo de ejecución:** ~25–40 s completos en CPU con la caché poblada; suite de **51 tests** en ~20–30 s.
 
 ---
 
@@ -53,7 +53,7 @@ En NixOS, crear `.venv` y sustituir `.venv/bin/python` por `./scripts/py.sh` (qu
 ### 5. Batimetría GMRT + IBCSO v2 y asignación óptima de sonar ([bathymetry.py](bathymetry.py), [sonar_plan.py](sonar_plan.py))
 - Lectura nativa NetCDF-3 (`scipy.io.netcdf_file`) de GMRT v4.3 regional (`280 m`), prioritaria (`35 m`) y amplia (`1,16 km`), con verificación explícita de orientación de filas y filtrado del derrame costero SRTM en `topo-mask` (`z < -15 m`).
 - Escaneo de anomalías de relieve (`scan_multibeam_anomalies`) en la fracción ya mapeada por multihaz GMRT (`11,76%` del corredor, casi todo `> 1000 m`): 0 candidatos compatibles con el casco dentro de la plataforma/talud prioritario; prueba sintética adversaria verifica recuperación exacta de un casco simulado de `6,5 m` con 0 falsos positivos en bordes de barrido o paredes de cañón de `25°`.
-- Auditoría cruzada **IBCSO v2 (`ibcso_v2_tid.tif`, `ibcso_v2_rid.tif`)** respetando `GTRasterTypeGeoKey = 1` (`RasterPixelIsArea`, indexación `floor()` y centros de píxel `+0,5`): cuantifica `4,4%` multihaz (*Polarstern* PS97, EW9101), `5,2%` monohaz y `58,5%` grilla pesquera gruesa `Olex.xyz` en `0–200 m` (`17,0%` multihaz en `200–500 m`), junto con la composición exacta por caja en [ibcso_v2_boxes.csv](../results/ibcso_v2_boxes.csv) (`Tier 1A`: `55,6%` interpolado `TID=41`, `36,1%` Olex, `2,8%` GAP98 MB; `Tier 1B`: `20,0%` *Polarstern* PS97 MB, `50,0%` Olex, `26,7%` `TID=41`; `Tier 2`: `91,1%` Olex; `Tier 3`: `40,5%` `TID=41`, `7,1%` GAP98 MB) y por hito en [ibcso_v2_fixes.csv](../results/ibcso_v2_fixes.csv) (`7 mn S Cabo Hall` y `B.N.P. 62/919` permanecen `TID=41`; `8 mn SW CBS` cae en `Olex.xyz` y `8 mn 220° CBS` en monohaz `RID=10752`).
+- Auditoría cruzada **IBCSO v2 (`ibcso_v2_tid.tif`, `ibcso_v2_rid.tif`)** respetando `GTRasterTypeGeoKey = 1` (`RasterPixelIsArea`, indexación `floor()`, centros de píxel `+0,5` y ponderación exacta por fracción de área de solapamiento por caja): cuantifica `4,4%` multihaz (*Polarstern* PS97, EW9101 y 1 píxel de GAP98), `5,2%` monohaz y `58,5%` grilla pesquera gruesa `Olex.xyz` en `0–200 m` (`17,0%` multihaz en `200–500 m`), junto con la composición exacta ponderada por área en [ibcso_v2_boxes.csv](../results/ibcso_v2_boxes.csv) (`Tier 1A`: `48,0%` interpolado `TID=41`, `43,6%` Olex, `7,3%` monohaz, `1,0%` GAP98 MB; `Tier 1B`: `18,3%` *Polarstern* PS97 MB, `54,0%` Olex, `3,8%` monohaz, `23,9%` `TID=41`; `Tier 2`: `94,7%` Olex, `1,3%` monohaz, `4,1%` `TID=41`; `Tier 3`: `56,1%` Olex, `41,7%` `TID=41`, `2,2%` GAP98 MB) y por hito en [ibcso_v2_fixes.csv](../results/ibcso_v2_fixes.csv) (`7 mn S Cabo Hall` y `B.N.P. 62/919` permanecen `TID=41`; `8 mn SW CBS` cae en `Olex.xyz` y `8 mn 220° CBS` en monohaz `RID=10752`).
 - Optimizador **Koopman–Stone** (`sonar_plan.py`): ordena celdas por ganancia marginal `POS / horas`, extrae 4 cajas rectangulares no superpuestas (`Tier 1A–3`) mediante tablas de áreas sumadas 2D exactas, genera 49 líneas de barrido paralelas a las isobatas (verificadas perpendiculares al gradiente batimétrico a `< 0,5°`) y exporta GeoJSON RFC 7946 + GPX 1.1.
 
 ---
@@ -67,6 +67,6 @@ En NixOS, crear `.venv` y sustituir `.venv/bin/python` por `./scripts/py.sh` (qu
 
 ## Pistas de investigación inmediatas (costo cero antes de campaña oceánica)
 
-1. **Enganchaderos pesqueros `Olex` (Ushuaia / Puerto Madryn):** IBCSO v2 demuestra que buques comerciales operan activamente sobre el `58,5%` de la plataforma de `0–200 m` (incluyendo el `36%` de `Tier 1A`, `50%` de `Tier 1B` y `91%` de `Tier 2`). Consultar registros locales de enganches de redes en la zona `-55,00°..-55,08°S, -65,65°..-65,40°W` podría señalar directamente un casco de 45 m.
+1. **Enganchaderos pesqueros `Olex` (Ushuaia / Puerto Madryn):** IBCSO v2 demuestra que buques comerciales operan activamente sobre el `58,5%` de la plataforma de `0–200 m` (incluyendo el `44%` de `Tier 1A`, `54%` de `Tier 1B`, `95%` de `Tier 2` y `56%` de `Tier 3`). Consultar registros locales de enganches de redes en la zona `-55,00°..-55,08°S, -65,65°..-65,40°W` podría señalar directamente un casco de 45 m.
 2. **Archivo histórico:** consultar el Sumario de 1958 en el **DEHN (Armada Argentina)**, la página 9 de ***Clarín* del 21/10/1958** (Hemeroteca Nacional) y los libros de guardia de las fragatas chilenas ***Covadonga* e *Iquique*** (Archivo Histórico Naval, Valparaíso).
-3. **Datos hidrográficos institucionales:** solicitar al **SHN** las celdas ENC `AR30419A`/`AR304180`, eventuales pasadas multihaz no públicas del *ARA Austral* / *ARA Puerto Deseado* y los mareogramas en papel de Ushuaia I (PSMSL 874) y Melchior (PSMSL 900) de octubre de 1958; y al **AWI** la grilla procesada de *RV Polarstern* PS97 (febrero 2016), que ya cubre el **20% de `Tier 1B`**.
+3. **Datos hidrográficos institucionales:** solicitar al **SHN** las celdas ENC `AR30419A`/`AR304180`, eventuales pasadas multihaz no públicas del *ARA Austral* / *ARA Puerto Deseado* y los mareogramas en papel de Ushuaia I (PSMSL 874) y Melchior (PSMSL 900) de octubre de 1958; y al **AWI** la grilla procesada de *RV Polarstern* PS97 (febrero 2016), que ya cubre el **18,3% de `Tier 1B`**.
