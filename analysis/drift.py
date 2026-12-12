@@ -56,7 +56,7 @@ DEFAULT_TL_HR = 6.0
 # Surface Stokes drift coefficient (consistent with metocean.wave_and_hazard_metrics)
 STOKES_WIND_COEF = 0.015
 
-# Grounding threshold: ARA Guaraní full-load draft (4.88 m -> 5.0 m)
+# Grounding threshold: ARA Guaraní full-load draft (4.80 m -> 5.0 m clearance)
 GROUNDING_DEPTH_M = 5.0
 MIN_INIT_OCEAN_DEPTH_M = 15.0
 
@@ -237,6 +237,26 @@ def bunker_c_weathering_fraction(
     """
     is_scalar = np.ndim(age_hours) == 0
     t_query = np.maximum(np.asarray(age_hours, dtype=np.float64), 0.0)
+    if t_query.size == 0:
+        empty = np.array([], dtype=np.float64)
+        return {
+            "age_hours": empty,
+            "sst_c": float(sst_c),
+            "wind_ms": max(float(wind_ms), 0.0),
+            "fuel_density_bunker_c_kg_m3": float(ARA_GUARANI.fuel_density_kg_m3),
+            "fuel_density_diesel_kg_m3": 850.0,
+            "bunker_c_remaining_frac": empty.copy(),
+            "bunker_c_evaporated_frac": empty.copy(),
+            "bunker_c_dispersed_frac": empty.copy(),
+            "bunker_c_water_content": empty.copy(),
+            "bunker_c_mousse_volume_factor": empty.copy(),
+            "diesel_remaining_frac": empty.copy(),
+            "diesel_evaporated_frac": empty.copy(),
+            "diesel_dispersed_frac": empty.copy(),
+            "diesel_water_content": empty.copy(),
+            "diesel_mousse_volume_factor": empty.copy(),
+            "persistence_ratio": empty.copy(),
+        }
     t_max = max(float(np.max(t_query)), 1.0)
     sst = float(sst_c)
     wind = max(float(wind_ms), 0.0)

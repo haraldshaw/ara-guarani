@@ -1,14 +1,15 @@
 """Master reproducible pipeline for the ARA Guaraní (R-7, 15 Oct 1958) forensic reconstruction.
 
-Downloads/verifies all 15 public datasets into `cache/`, executes all scientific modules
-(geodesy & IGRF-14, 1958 meteorology & spring tides, GMRT v4.3 multibeam bathymetry,
-coupled Lagrangian drift & Bayesian synthesis, Koopman/Stone optimal sonar planning),
-writes all research tables, GeoJSON/GPX expedition files, interactive tactical map,
-and six archival-grade figures, and verifies published scientific invariants via assertions.
+Downloads and verifies all 18 public datasets into `cache/` against `results/sources.sha256`,
+executes all scientific modules (geodesy & IGRF-14, 1958 meteorology & spring tides, GMRT v4.3
++ IBCSO v2 multibeam bathymetry, coupled Lagrangian drift & Bayesian synthesis, Koopman/Stone
+optimal sonar planning), writes all research tables, GeoJSON/GPX expedition files, interactive
+tactical map, and six archival-grade figures, and verifies published scientific invariants via assertions.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -23,7 +24,8 @@ import pandas as pd
 
 from bathymetry import ibcso_coverage_audit, load_gmrt, multibeam_coverage_report, scan_multibeam_anomalies
 from bayesian import run_sensitivity_suite
-from fetch import CACHE, RESULTS, prepare, write_source_manifest
+from data_catalog import ARA_GUARANI
+from fetch import CACHE, RESULTS, prepare, verify_source_manifest, write_source_manifest
 from geodesy import run_geodesy_summary
 from metocean import (
     ERA5WindField,
@@ -42,15 +44,21 @@ FIGURES_DIR = ROOT / "figures"
 
 
 def build_storm_comparison_table(era5: ERA5WindField) -> pd.DataFrame:
-    """Export Oct 14–17 1958 6-hourly instrumental obs (Ushuaia, Río Gallegos, Puerto Williams) vs ERA5."""
+    """Export Oct 14–17 1958 6-hourly synoptic obs (Ushuaia, Río Gallegos, Puerto Williams, Evangelistas) vs ERA5."""
     ush = load_isd_station("ushuaia")
     rg = load_isd_station("rio_gallegos")
     pw = load_isd_station("puerto_williams")
+    ev = load_isd_station("evangelistas")
     cor = era5.corridor_timeseries()
     ch_cor = cor[cor["point_index"] == 1].copy()
 
     rows = []
-    for stn_label, df in [("Ushuaia_87938", ush), ("RioGallegos_87926", rg), ("PuertoWilliams_85968", pw)]:
+    for stn_label, df in [
+        ("Ushuaia_87938", ush),
+        ("RioGallegos_87926", rg),
+        ("PuertoWilliams_85968", pw),
+        ("Evangelistas_85930", ev),
+    ]:
         sub = df[(df["time_utc"] >= "1958-10-14T00:00:00Z") & (df["time_utc"] <= "1958-10-17T18:00:00Z")]
         for r in sub.itertuples():
             rows.append(
@@ -78,16 +86,29 @@ def build_storm_comparison_table(era5: ERA5WindField) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     if not __debug__:
         raise RuntimeError("Run without -O so scientific invariant assertions remain enabled.")
+
+    parser = argparse.ArgumentParser(description="Rebuild all ARA Guaraní (1958) figures and research tables.")
+    parser.add_argument(
+        "--refresh-manifest",
+        action="store_true",
+        help="Recompute results/sources.sha256 instead of strictly verifying against the pinned manifest.",
+    )
+    args = parser.parse_args(argv)
 
     RESULTS.mkdir(parents=True, exist_ok=True)
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
-    print("[1/7] Preparing & verifying public dataset cache...")
+    print("[1/7] Preparing & strictly verifying public dataset cache (SHA-256)...")
     prepare(verbose=True)
-    write_source_manifest(RESULTS / "sources.sha256")
+    manifest_path = RESULTS / "sources.sha256"
+    if args.refresh_manifest or not manifest_path.exists():
+        write_source_manifest(manifest_path)
+    else:
+        verified = verify_source_manifest(manifest_path)
+        print(f"  [verified  ] {len(verified)} cached datasets match {manifest_path.name}")
 
     print("[2/7] Running archival geodesy & IGRF-14 magnetic audit...")
     decl_df, pos_df, conv_df, kin_df = run_geodesy_summary()
@@ -128,10 +149,9 @@ def main() -> None:
     bathy_priority = load_gmrt("priority")
     bathy_wide = load_gmrt("wide")
     mb_summary, mb_fixes_df = multibeam_coverage_report(bathy_priority, pos_df)
-    ibcso_summary, ibcso_fixes_df = ibcso_coverage_audit(bathy_priority, pos_df)
     anomalies_df = scan_multibeam_anomalies(bathy_priority, min_relief_m=3.5, max_slope_deg=10.0)
 
-    # Verify bathymetric falsification at 10 nm SW Isla Nueva (magnetic lands on 2.7 m shoal < 4.88 m draft)
+    # Verify bathymetric falsification at 10 nm SW Isla Nueva (magnetic lands on 2.7 m shoal < 4.80 m draft)
     in_mag = pos_df[
         (pos_df["fix_key"] == "isla_nueva_emergency")
         & (pos_df["convention"] == "1958_magnetic")
@@ -142,12 +162,11 @@ def main() -> None:
         & (pos_df["convention"] == "true")
         & (pos_df["mile_unit"] == "nautical")
     ].iloc[0]
-    assert float(bathy_regional.depth_m(in_mag.lat, in_mag.lon)) < 4.88
+    assert float(bathy_regional.depth_m(in_mag.lat, in_mag.lon)) < ARA_GUARANI.draft_m
     assert float(bathy_regional.depth_m(in_true.lat, in_true.lon)) > 50.0
     assert mb_summary["shelf_0_200m_pct"] < 1.0
 
     mb_fixes_df.to_csv(RESULTS / "multibeam_coverage.csv", index=False, float_format="%.5f")
-    ibcso_fixes_df.to_csv(RESULTS / "ibcso_v2_fixes.csv", index=False, float_format="%.5f")
     anomalies_df.to_csv(RESULTS / "multibeam_anomalies.csv", index=False, float_format="%.5f")
 
     print("[5/7] Running coupled hydrodynamic drift & multi-evidence Bayesian synthesis...")
@@ -185,6 +204,18 @@ def main() -> None:
     curve_auv.to_csv(RESULTS / "search_curve_auv.csv", index=False, float_format="%.5f")
     curve_ship.to_csv(RESULTS / "search_curve_ship.csv", index=False, float_format="%.5f")
 
+    # Cross-check IBCSO v2 (true RasterPixelIsArea) at fixes, MAP, and all 4 Priority Sonar Boxes
+    scen_b_stats = bundle["stats_by_scenario"]["scenario_B_crippled_drift"]
+    extra_ibcso_pts = [
+        ("consensus_map", "Consensus Physics MAP", float(cons_stats["map_lat"]), float(cons_stats["map_lon"])),
+        ("scenario_b_map", "Scenario B Crippled-Drift MAP", float(scen_b_stats["map_lat"]), float(scen_b_stats["map_lon"])),
+    ]
+    ibcso_summary, ibcso_fixes_df, ibcso_boxes_df = ibcso_coverage_audit(
+        bathy_priority, pos_df, extra_points=extra_ibcso_pts, boxes_df=boxes_df
+    )
+    ibcso_fixes_df.to_csv(RESULTS / "ibcso_v2_fixes.csv", index=False, float_format="%.5f")
+    ibcso_boxes_df.to_csv(RESULTS / "ibcso_v2_boxes.csv", index=False, float_format="%.4f")
+
     print("[7/7] Rendering 6 archival plates & interactive tactical HTML map...")
     import figures
 
@@ -195,10 +226,15 @@ def main() -> None:
         bundle, scen_df, oil_summary_df, drifter_val_df,
         boxes_df, boxes_geojson, tracks_geojson, curve_auv, curve_ship,
         out_dir=FIGURES_DIR,
+        tide_hindcast_df=tide_hindcast_df,
+        tide_hindcast_summary=tide_hindcast_summary,
+        ibcso_summary=ibcso_summary,
+        ibcso_boxes_df=ibcso_boxes_df,
     )
     map_path = build_tactical_map(
         pos_df, bathy_priority, bundle, boxes_df, boxes_geojson, tracks_geojson, drifter_val_df,
         out_path=RESULTS / "tactical_map.html",
+        mb_summary=mb_summary,
     )
 
     # Write concise machine-readable run summary JSON
@@ -210,6 +246,7 @@ def main() -> None:
         "ushuaia_harmonic_hindcast_1958": tide_hindcast_summary,
         "multibeam_coverage_gmrt": {k: float(v) if isinstance(v, (int, float, np.floating)) else v for k, v in mb_summary.items()},
         "bathymetry_coverage_ibcso_v2": ibcso_summary,
+        "ibcso_v2_priority_boxes": ibcso_boxes_df.to_dict(orient="records"),
         "priority_boxes_total_poc": float(boxes_df["poc"].sum()),
         "priority_boxes_total_pos": float(boxes_df["pos"].sum()),
         "priority_boxes_total_auv_hours": float(boxes_df["auv_survey_hours"].sum()),

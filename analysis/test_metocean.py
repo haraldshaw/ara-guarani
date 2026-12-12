@@ -465,3 +465,11 @@ def test_ushuaia_harmonic_hindcast_1958():
     assert summary["front_peak_1800z_state"] == "flood_rising"
     assert len(hind) > 100
     assert np.isfinite(hind["tide_height_cm"]).all()
+
+
+def test_wave_and_hazard_metrics_propagates_nan():
+    """NaN wind/current inputs must propagate NaN rather than silently returning background swell 2.5 m."""
+    res = wave_and_hazard_metrics(np.nan, 0.0, 0.0, 0.0)
+    assert np.isnan(res["hs_m"])
+    assert np.isnan(res["steepening_factor"])
+    assert res["tide_rip_hazard"] is False

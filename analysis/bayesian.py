@@ -168,8 +168,11 @@ def combine_posterior(
     """
     post = np.where(ocean_mask, np.maximum(prior_grid, 0.0), 0.0).astype(np.float64)
     for lik, w in likelihoods:
+        wf = float(w)
+        if not (0.0 <= wf <= 1.0):
+            raise ValueError(f"Likelihood weight must satisfy 0 <= w <= 1, got {wf}")
         lik_norm = np.clip(lik, 0.0, 1.0)
-        post = post * (float(w) * lik_norm + (1.0 - float(w)))
+        post = post * (wf * lik_norm + (1.0 - wf))
     post = np.where(ocean_mask, post, 0.0)
     total = float(post.sum())
     if total <= 0.0:

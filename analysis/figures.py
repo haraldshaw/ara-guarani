@@ -34,7 +34,7 @@ from scipy.stats import gaussian_kde
 
 try:
     from bayesian import hpd_level_map
-    from data_catalog import CASUALTY_DATE, ISD_STATIONS_1958, KNOT_TO_MS, LANDMARKS, NM_TO_M
+    from data_catalog import ARA_GUARANI, CASUALTY_DATE, ISD_STATIONS_1958, KNOT_TO_MS, LANDMARKS, NM_TO_M
     from geodesy import GEOD, geodesic_km, project_fix
     from metocean import (
         REF_EPOCH_UTC,
@@ -46,7 +46,7 @@ try:
     )
 except ImportError:  # pragma: no cover
     from .bayesian import hpd_level_map
-    from .data_catalog import CASUALTY_DATE, ISD_STATIONS_1958, KNOT_TO_MS, LANDMARKS, NM_TO_M
+    from .data_catalog import ARA_GUARANI, CASUALTY_DATE, ISD_STATIONS_1958, KNOT_TO_MS, LANDMARKS, NM_TO_M
     from .geodesy import GEOD, geodesic_km, project_fix
     from .metocean import (
         REF_EPOCH_UTC,
@@ -686,7 +686,7 @@ def _plot_01_geodesy(
         path_effects=_halo(width=2.6),
     )
     ax_reg.annotate(
-        f"1958 Magnetic (+{decl_in:.2f}°E)\nHits {d_in_mag:.1f} m shoal < 4.88 m draft!",
+        f"1958 Magnetic (+{decl_in:.2f}°E)\nHits {d_in_mag:.1f} m shoal < {ARA_GUARANI.draft_m:.2f} m draft!",
         xy=(in_mag.lon, in_mag.lat),
         xytext=(-67.18, -55.54),
         fontsize=7.3,
@@ -986,6 +986,8 @@ def _plot_02_storm(
     bias_info: dict,
     bathy_wide: Any,
     out_dir: Path,
+    tide_hindcast_df: pd.DataFrame | None = None,
+    tide_hindcast_summary: dict | None = None,
 ) -> Path:
     ush = load_isd_station("ushuaia")
     rg = load_isd_station("rio_gallegos")
@@ -1007,9 +1009,14 @@ def _plot_02_storm(
 
     lunar = tide.lunar_spring_tide_analysis(CASUALTY_DATE)
     uw58, vw58 = met_speed_dir_to_uv(30.0, 230.0)
-    uc_ebb = 1.75 * np.sin(np.deg2rad(195.0))
-    vc_ebb = 1.75 * np.cos(np.deg2rad(195.0))
-    wh = wave_and_hazard_metrics(float(uw58), float(vw58), float(uc_ebb), float(vc_ebb))
+    # Upper-bound wave steepening in Le Maire throat (1.75 m/s ebb along 195°) vs Cabo Hall shelf (0.75 m/s along 250°)
+    wh_lm = wave_and_hazard_metrics(float(uw58), float(vw58), float(1.75 * np.sin(np.deg2rad(195.0))), float(1.75 * np.cos(np.deg2rad(195.0))))
+    wh_ch = wave_and_hazard_metrics(float(uw58), float(vw58), float(0.75 * np.sin(np.deg2rad(250.0))), float(0.75 * np.cos(np.deg2rad(250.0))))
+
+    if tide_hindcast_df is None or tide_hindcast_summary is None:
+        from metocean import fit_ushuaia_harmonic_hindcast
+
+        tide_hindcast_summary, tide_hindcast_df = fit_ushuaia_harmonic_hindcast()
 
     fig = _new_plate(
         kicker="1958 METEOROLOGY & SPRING TIDES",
@@ -1267,34 +1274,43 @@ def _plot_02_storm(
         borderpad=0.35,
     )
 
-    # --- Bottom-Left Companion Strip: Peak Spring Tide & Opposing-Current Wave Steepening ---
+    # --- Bottom-Left Companion Strip: Deterministic UHSLC-600 Ushuaia Astronomical Tide Hindcast ---
     ax_t = fig.add_axes([0.058, 0.105, 0.505, 0.108])
     _style_chart_axes(ax_t, dark=False, grid_axis="x")
     _panel_kicker(
         ax_t,
-        f"C. Peak Spring Tide ({100.0 * lunar['spring_neap_factor']:.1f}% Syzygy · +{lunar['days_since_new_moon']:.2f} d after Oct 12 Eclipse)",
-        "Estrecho de Le Maire",
+        f"C. Ushuaia Astronomical Tide ({100.0 * lunar['spring_neap_factor']:.1f}% Syzygy · +{lunar['days_since_new_moon']:.2f} d)",
+        f"UHSLC-600 fit (R²={tide_hindcast_summary['harmonic_r2']:.2f})",
     )
 
-    t_fine = np.linspace(t_lo, t_hi, 360)
-    lm_lm = LANDMARKS["estrecho_le_maire"]
-    ut_lm, vt_lm = tide.uv_tide(lm_lm.lat, lm_lm.lon, t_fine, phase_offset_rad=0.0)
-    # Signed along-strait speed (015° flood positive, 195° opposing ebb negative) in knots
-    th = np.deg2rad(15.0)
-    v_along_kn = (ut_lm * np.sin(th) + vt_lm * np.cos(th)) / KNOT_TO_MS
+    th_w = tide_hindcast_df[
+        (tide_hindcast_df["hours_since_ref"] >= t_lo) & (tide_hindcast_df["hours_since_ref"] <= t_hi)
+    ].copy()
+    t_h = th_w["hours_since_ref"].to_numpy(dtype=float)
+    h_cm = th_w["tide_height_cm"].to_numpy(dtype=float)
+    dh_cm = th_w["dh_dt_cm_per_hr"].to_numpy(dtype=float)
 
     ax_t.axhline(0.0, color=RULE, lw=0.8, zorder=1)
-    ax_t.fill_between(t_fine, 0.0, v_along_kn, where=v_along_kn >= 0, color=SEA, alpha=0.22, zorder=2)
-    ax_t.fill_between(t_fine, 0.0, v_along_kn, where=v_along_kn <= 0, color=RED, alpha=0.22, zorder=2)
-    ax_t.plot(t_fine, v_along_kn, color=INK, lw=1.1, zorder=3)
+    ax_t.fill_between(t_h, 0.0, h_cm, where=dh_cm >= 0, color=SEA, alpha=0.22, interpolate=True, zorder=2)
+    ax_t.fill_between(t_h, 0.0, h_cm, where=dh_cm < 0, color=RED, alpha=0.22, interpolate=True, zorder=2)
+    ax_t.plot(t_h, h_cm, color=INK, lw=1.1, zorder=3)
     ax_t.axvline(t_contact_hr, color=INK, lw=1.1, ls="--", alpha=0.70, zorder=4)
+    ax_t.scatter(
+        [t_contact_hr, t_peak_hr],
+        [tide_hindcast_summary["last_contact_1435z_height_cm"], tide_hindcast_summary["front_peak_1800z_height_cm"]],
+        s=24,
+        color=[RED, SEA],
+        edgecolor=PAPER,
+        lw=0.7,
+        zorder=5,
+    )
 
     ax_t.text(
         0.015,
         0.95,
-        "Flood (+015°)",
+        "Rising / Flood (18:00Z +30 cm/h)",
         transform=ax_t.transAxes,
-        fontsize=6.6,
+        fontsize=6.4,
         fontweight="bold",
         color=SEA,
         ha="left",
@@ -1305,9 +1321,9 @@ def _plot_02_storm(
     ax_t.text(
         0.015,
         0.05,
-        "Ebb (-195°, opposes SW seas · UHSLC-600 confirms ebb at 14:35Z)",
+        f"Falling / Ebb at 14:35Z ({tide_hindcast_summary['last_contact_1435z_dh_dt_cm_hr']:+.0f} cm/h -> {tide_hindcast_summary['oct15_low_water_cm']:.0f} cm)",
         transform=ax_t.transAxes,
-        fontsize=6.4,
+        fontsize=6.3,
         fontweight="bold",
         color=RED,
         ha="left",
@@ -1318,20 +1334,20 @@ def _plot_02_storm(
     ax_t.text(
         0.985,
         0.50,
-        f"Opposing ebb steepening:\nHs = {wh['hs_m']:.1f} → {wh['hs_effective_m']:.1f} m ({wh['steepening_factor']:.2f}×)",
+        f"Opposing-ebb steepening:\nShelf {wh_ch['steepening_factor']:.2f}× · Le Maire {wh_lm['steepening_factor']:.2f}×",
         transform=ax_t.transAxes,
-        fontsize=6.9,
+        fontsize=6.6,
         fontweight="bold",
         color=RED,
         ha="right",
         va="center",
-        bbox=dict(boxstyle="round,pad=0.22", facecolor=PAPER, edgecolor=RED, lw=0.75, alpha=0.94),
+        bbox=dict(boxstyle="round,pad=0.20", facecolor=PAPER, edgecolor=RED, lw=0.75, alpha=0.94),
         zorder=6,
     )
 
-    ax_t.set_ylim(-4.6, 4.9)
-    ax_t.set_yticks([-3, 0, 3])
-    ax_t.set_ylabel("Tide (kn)", fontsize=8.0)
+    ax_t.set_ylim(-128.0, 128.0)
+    ax_t.set_yticks([-80, 0, 80])
+    ax_t.set_ylabel("Tide (cm)", fontsize=8.0)
     _fmt_storm_xaxis(ax_t, show_labels=True)
 
     # --- Right Panel: Synoptic 2D ERA5 SLP & Wind Field at 1958-10-15T18:00Z ---
@@ -1506,12 +1522,16 @@ def _plot_03_currents_drifters_oil(
     med_ext = float(oil_summary_df.loc[oil_summary_df["model"] == "bunker_c_extreme_irigoin_2.5x", "median_96h_nm"].iloc[0])
     med_drf = float(d96_val["disp_nm"].median())
 
+    n_drf_96 = int(len(d96_val))
+    n_oil_tot = int(oil_summary_df.loc[oil_summary_df["model"].str.startswith("bunker_c_"), "n_particles"].sum())
+    max_oil_nm = float(oil_summary_df["max_96h_nm"].max())
+
     fig = _new_plate(
         kicker="CURRENTS, DRIFTERS & THE 220 NM TEST",
         page_tag="03 / 06",
-        title="Real Drifters & 12,000 Oil Parcels Falsify a 220 nm Drift — Supporting Seabed Seepage",
+        title=f"Real Drifters & {n_oil_tot:,} Oil Parcels Falsify a 220 nm Drift — Supporting Seabed Seepage",
         subtitle=(
-            f"34 NOAA GDP satellite drifters (med {med_drf:.1f} nm) & 96-hr Bunker C simulations (med {med_cal:.1f} nm) "
+            f"{n_drf_96} NOAA GDP satellite drifters (med {med_drf:.1f} nm) & 96-hr floating Bunker C parcels (med {med_cal:.1f} nm) "
             f"yield 0.0% exceedance of 220 nm; heavy boiler oil retains {100*w96['bunker_c_remaining_frac']:.1f}% mass at 6.5 °C"
         ),
         footer_left=(
@@ -1691,7 +1711,7 @@ def _plot_03_currents_drifters_oil(
 
     # Map legend in lower-right open Drake Passage
     handles_m = [
-        Line2D([0], [0], color=SEA, lw=1.4, label=f"34 real NOAA GDP drifters (96 h)"),
+        Line2D([0], [0], color=SEA, lw=1.4, label=f"{n_drf_96} real NOAA GDP drifters (96 h)"),
         Line2D([0], [0], marker="o", color="none", markerfacecolor=ORANGE, ms=5.5, label="96-hr Bunker C cloud (2.08×)"),
         Line2D([0], [0], color=RED, lw=1.8, ls="--", label="220 nm archival claim"),
     ]
@@ -1710,7 +1730,7 @@ def _plot_03_currents_drifters_oil(
     # --- Top-Right: 96-Hour Drift Distance KDE Comparison ---
     ax_kde = fig.add_axes([0.638, 0.485, 0.316, 0.315])
     _style_chart_axes(ax_kde, dark=False, grid_axis="x")
-    _panel_kicker(ax_kde, "B. 96-Hour Drift Distance vs 220 nm Claim", "n = 12,000 + 34")
+    _panel_kicker(ax_kde, "B. 96-Hour Drift Distance vs 220 nm Claim", f"n = {n_oil_tot:,} + {n_drf_96}")
 
     x_grid = np.linspace(35.0, 238.0, 400)
     series_spec = [
@@ -1732,7 +1752,7 @@ def _plot_03_currents_drifters_oil(
     ax_kde.text(
         216.0,
         ymax * 0.72,
-        "220 nm claim\n0.0% exceedance\n(max 191.5 nm)",
+        f"220 nm claim\n0.0% exceedance\n(max {max_oil_nm:.1f} nm)",
         fontsize=7.3,
         fontweight="bold",
         color=RED,
@@ -2171,12 +2191,16 @@ def _plot_05_bathymetry_sonar(
     boxes_geojson: dict,
     tracks_geojson: dict,
     out_dir: Path,
+    ibcso_summary: dict | None = None,
+    ibcso_boxes_df: pd.DataFrame | None = None,
 ) -> Path:
     stats_c = bundle["stats_by_scenario"]["scenario_C_consensus"]
     p_lt500_pct = 100.0 * (stats_c["p_shelf_lt200m"] + stats_c["p_upper_200_500m"])
     tot_poc = 100.0 * float(boxes_df["poc"].sum())
     tot_pos = 100.0 * float(boxes_df["pos"].sum())
     tot_hr = float(boxes_df["auv_survey_hours"].sum())
+    n_tracks = len(tracks_geojson.get("features", []))
+    ib_shelf_mb = ibcso_summary["shelf_0_200m"]["multibeam_pct"] if ibcso_summary else 4.4
 
     fig = _new_plate(
         kicker="GMRT MULTIBEAM AUDIT & SONAR PLAN",
@@ -2184,13 +2208,13 @@ def _plot_05_bathymetry_sonar(
         title="99.5% Unmapped in GMRT v4.3 — Four AUV Boxes Capture 34% POC",
         subtitle=(
             f"GMRT v4.3 ({mb_summary['shelf_0_200m_pct']:.2f}% on 0–200 m; {mb_summary['shelf_upper_slope_0_500m_pct']:.2f}% on 0–500 m) "
-            f"· IBCSO v2 confirms Tier 1A & fixes are TID=41 unmapped ({tot_hr:.1f} h → {tot_pos:.1f}% POS)"
+            f"· IBCSO v2 ({ib_shelf_mb:.1f}% MB on 0–200 m; CH & B.N.P. TID=41) · {tot_hr:.1f} h → {tot_pos:.1f}% POS"
         ),
         footer_left=(
             "Sources: GMRT v4.3 bathymetry & topo-mask (Ryan et al. 2009); IBCSO v2 TID/RID (Dorschel et al. 2022); "
             "Koopman/Stone optimizer (300 m AUV SSS, 20% overlap, 4 kn)."
         ),
-        footer_right="DARK NAVAL CHART  ·  WGS84  ·  49 CONTOUR-PARALLEL LINES",
+        footer_right=f"DARK NAVAL CHART  ·  WGS84  ·  {n_tracks} CONTOUR-PARALLEL LINES",
         dark=True,
     )
 
@@ -2902,6 +2926,10 @@ def build_all_figures(
     curve_auv,
     curve_ship,
     out_dir: Path = OUT,
+    tide_hindcast_df: pd.DataFrame | None = None,
+    tide_hindcast_summary: dict | None = None,
+    ibcso_summary: dict | None = None,
+    ibcso_boxes_df: pd.DataFrame | None = None,
 ) -> list[Path]:
     """Generate all six 160-DPI publication-grade editorial PNG plates."""
     out_path = Path(out_dir)
@@ -2909,11 +2937,15 @@ def build_all_figures(
 
     paths = [
         _plot_01_geodesy(decl_df, pos_df, conv_df, kin_df, bathy_regional, bathy_priority, out_path),
-        _plot_02_storm(era5, tide, geostrophic_info, bias_info, bathy_wide, out_path),
+        _plot_02_storm(
+            era5, tide, geostrophic_info, bias_info, bathy_wide, out_path,
+            tide_hindcast_df=tide_hindcast_df, tide_hindcast_summary=tide_hindcast_summary,
+        ),
         _plot_03_currents_drifters_oil(ocean, bathy_wide, bundle, oil_summary_df, drifter_val_df, out_path),
         _plot_04_bayesian(pos_df, bathy_priority, bundle, out_path),
         _plot_05_bathymetry_sonar(
-            pos_df, bathy_priority, mb_summary, bundle, boxes_df, boxes_geojson, tracks_geojson, out_path
+            pos_df, bathy_priority, mb_summary, bundle, boxes_df, boxes_geojson, tracks_geojson, out_path,
+            ibcso_summary=ibcso_summary, ibcso_boxes_df=ibcso_boxes_df,
         ),
         _plot_06_sensitivity_search(scen_df, boxes_df, curve_auv, curve_ship, out_path),
     ]

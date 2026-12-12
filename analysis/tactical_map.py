@@ -1,8 +1,8 @@
 """Generate a self-contained interactive HTML tactical map for the ARA Guaraní (1958) search plan.
 
-Uses Leaflet (when internet tiles/CDN are reachable) with automatic graceful fallback to an
-embedded inline SVG/Canvas interactive viewer if opened completely offline, plus full toggleable
-layers:
+Uses Leaflet (loaded via unpkg CDN when online; displays a clear offline fallback notice
+directing the reader to the embedded priority box table and static plates in `figures/` when
+opened completely offline), with toggleable layers:
 - Bayesian Consensus Posterior (50% / 80% / 90% HPD polygons + heatmap image overlay)
 - Scenario A (Rapid Founder), Scenario B (Crippled Drift), Scenario D (+ B.N.P. 62/919)
 - Real GMRT Bathymetry Isobaths (50, 100, 200, 500, 1000 m) & Public Multibeam Coverage Footprint
@@ -155,6 +155,7 @@ def build_tactical_map(
     tracks_geojson: dict,
     drifter_val_df: pd.DataFrame,
     out_path: Path,
+    mb_summary: dict[str, Any] | None = None,
 ) -> Path:
     """Write interactive self-contained HTML tactical map to `out_path`."""
     grid_lats = bundle["grid_lats"]
@@ -164,6 +165,10 @@ def build_tactical_map(
     post_b = bundle["posteriors"]["scenario_B_crippled_drift"]
     post_d = bundle["posteriors"]["scenario_D_with_bnp161"]
     stats_c = bundle["stats_by_scenario"]["scenario_C_consensus"]
+    stats_b = bundle["stats_by_scenario"]["scenario_B_crippled_drift"]
+    n_drifters_96 = int((drifter_val_df["horizon_hr"] == 96).sum())
+    gmrt_0_500_pct = float(mb_summary["shelf_upper_slope_0_500m_pct"]) if mb_summary else 0.48
+    scen_b_dist_bnp_km = float(stats_b["dist_map_to_bnp161_km"])
 
     # Heatmaps as data URI PNGs
     heat_colors = [(0.0, "#0a2233"), (0.35, "#006961"), (0.70, "#e89a2c"), (1.0, "#af4230")]
@@ -305,7 +310,7 @@ def build_tactical_map(
   <header>
     <div>
       <h1>ARA GUARANÍ (R-7) · RECONSTRUCCIÓN BAYESIANA Y PLAN DE SONAR (15 OCT 1958)</h1>
-      <div class="sub">IGRF-14 · NOAA ISD 1958 (70 kn SW) · ERA5 · NOAA GDP (34 boyas reales) · GMRT v4.3 multihaz</div>
+      <div class="sub">IGRF-14 · NOAA ISD 1958 (70 kn SW) · ERA5 · NOAA GDP ({n_drifters_96} boyas reales) · GMRT v4.3 multihaz</div>
     </div>
     <div class="sub">MAP Consenso: <b>{stats_c['map_lat']:.4f}°, {stats_c['map_lon']:.4f}°</b> ({stats_c['map_depth_m']:.0f} m)</div>
   </header>
@@ -327,12 +332,12 @@ def build_tactical_map(
 
       <h2>Referencias de Capas</h2>
       <div class="legend-item"><span class="swatch" style="background:#af4230;"></span> Posterior Bayesiano Consenso (independiente de Mv. 161°)</div>
-      <div class="legend-item"><span class="swatch" style="background:#38dcd1; opacity:0.6;"></span> Cobertura real GMRT multihaz pública (0,48% en 0–500 m)</div>
+      <div class="legend-item"><span class="swatch" style="background:#38dcd1; opacity:0.6;"></span> Cobertura real GMRT multihaz pública ({gmrt_0_500_pct:.2f}% en 0–500 m)</div>
       <div class="legend-item"><span class="swatch" style="border:2px solid #ffd166; background:transparent;"></span> Cajas prioritarias de sonar + líneas paralelas a isobatas</div>
       <div class="legend-item"><span class="swatch" style="background:#66e4cd;"></span> Boyas satelitales reales NOAA GDP (96 h desde Cabo Hall)</div>
 
       <h2>Validación sin Circularidad</h2>
-      <p style="margin:4px 0;">El posterior Consenso usa exclusivamente el último contacto radial (7 mn S Cabo Hall), filtración de fueloil Bunker C (8 mn SW Cabo Buen Suceso), varamiento de restos en Isla de los Estados (<em>ARA Diaguita</em>, 19/10) y batimetría GMRT. La posición oficial de honores de 1959 (<b>B.N.P. 62/919, Mv. 161° / 6,5 mn</b>) cae de forma independiente dentro del contorno <b>{100*stats_c['bnp161_hpd_level']:.1f}% HPD</b> (y a 2,76 km del MAP del escenario de deriva averiada).</p>
+      <p style="margin:4px 0;">El posterior Consenso usa exclusivamente el último contacto radial (7 mn S Cabo Hall), filtración de fueloil Bunker C (8 mn SW Cabo Buen Suceso), varamiento de restos en Isla de los Estados (<em>ARA Diaguita</em>, 19/10) y batimetría GMRT. La posición oficial de honores de 1959 (<b>B.N.P. 62/919, Mv. 161° / 6,5 mn</b>) cae de forma independiente dentro del contorno <b>{100*stats_c['bnp161_hpd_level']:.1f}% HPD</b> (y a {scen_b_dist_bnp_km:.2f} km del MAP del escenario de deriva averiada).</p>
       <div class="note">Haga clic sobre las cajas, hitos o trayectorias para ver metadatos exactos. Use el selector de capas (arriba a la derecha) para alternar Escenarios A/B/C/D, batimetría, multihaz y boyas reales.</div>
     </aside>
   </div>

@@ -902,8 +902,9 @@ def wave_and_hazard_metrics(
     )
 
     g = GRAVITY_MS2
+    invalid = ~(np.isfinite(uw) & np.isfinite(vw) & np.isfinite(uc) & np.isfinite(vc))
     w_spd = np.hypot(uw, vw)
-    has_wind = w_spd > 1e-6
+    has_wind = (~invalid) & (w_spd > 1e-6)
     safe_w = np.where(has_wind, w_spd, 1.0)
     wx = np.where(has_wind, uw / safe_w, 0.0)
     wy = np.where(has_wind, vw / safe_w, 0.0)
@@ -914,46 +915,46 @@ def wave_and_hazard_metrics(
     h_hat = np.minimum(0.0016 * np.sqrt(x_hat), 0.243)
     t_hat = np.minimum(0.2857 * np.cbrt(x_hat), 8.13)
 
-    hs_wind = np.where(has_wind, h_hat * (safe_w**2) / g, 0.0)
-    tp_wind = np.where(has_wind, t_hat * safe_w / g, 0.0)
+    hs_wind = np.where(invalid, np.nan, np.where(has_wind, h_hat * (safe_w**2) / g, 0.0))
+    tp_wind = np.where(invalid, np.nan, np.where(has_wind, t_hat * safe_w / g, 0.0))
 
     # Combine with 2.5 m Southern Ocean background swell floor (Tp ~ 11.0 s)
     hs_swell = 2.5
     tp_swell = 11.0
-    hs_m = np.hypot(hs_wind, hs_swell)
+    hs_m = np.where(invalid, np.nan, np.hypot(hs_wind, hs_swell))
     e_wind = hs_wind**2
     e_swell = hs_swell**2
-    tp_s = (e_wind * tp_wind + e_swell * tp_swell) / (e_wind + e_swell)
+    tp_s = np.where(invalid, np.nan, (e_wind * tp_wind + e_swell * tp_swell) / (e_wind + e_swell))
 
     # Deep-water dispersion relation
-    wavelength_m = g * (tp_s**2) / (2.0 * np.pi)
-    cg_ms = g * tp_s / (4.0 * np.pi)
+    wavelength_m = np.where(invalid, np.nan, g * (tp_s**2) / (2.0 * np.pi))
+    cg_ms = np.where(invalid, np.nan, g * tp_s / (4.0 * np.pi))
 
     # Surface Stokes drift (~1.5% of 10 m wind aligned with wind/wave direction)
-    u_stokes_ms = 0.015 * uw
-    v_stokes_ms = 0.015 * vw
+    u_stokes_ms = np.where(invalid, np.nan, 0.015 * uw)
+    v_stokes_ms = np.where(invalid, np.nan, 0.015 * vw)
 
     # Opposing current component along wave propagation direction (positive = opposing)
-    u_opposing_ms = np.where(has_wind, -(uc * wx + vc * wy), 0.0)
-    u_opp_over_cg = u_opposing_ms / cg_ms
+    u_opposing_ms = np.where(invalid, np.nan, np.where(has_wind, -(uc * wx + vc * wy), 0.0))
+    u_opp_over_cg = np.where(invalid, np.nan, u_opposing_ms / cg_ms)
 
     # Exact linear wave-action conservation in deep water (Peregrine 1976):
     # beta = 2 * U_opp / cg_0 (= 4 * U_opp / c_0); wave blocking occurs at beta = 1 (U_opp = cg_0 / 2)
     beta = 2.0 * u_opp_over_cg
-    wave_blocking = u_opp_over_cg >= 0.45
-    beta_eff = np.clip(beta, -2.0, 0.96)
+    wave_blocking = (~invalid) & (u_opp_over_cg >= 0.45)
+    beta_eff = np.clip(np.where(invalid, 0.0, beta), -2.0, 0.96)
     r = 0.5 * (1.0 + np.sqrt(1.0 - beta_eff))
     denom = r * np.sqrt(np.maximum(2.0 * r - 1.0, 1e-4))
-    height_amplification = 1.0 / denom
+    height_amplification = np.where(invalid, np.nan, 1.0 / denom)
     # Steepness ratio (H/L)/(H0/L0) = (H/H0) / r^2
-    steepening_factor = height_amplification / (r**2)
+    steepening_factor = np.where(invalid, np.nan, height_amplification / (r**2))
 
     # Effective current-modified wave height capped by Miche deep-water breaking steepness (H/L <= 0.142)
     wavelength_eff = wavelength_m * (r**2)
-    hs_effective_m = np.minimum(hs_m * height_amplification, 0.142 * wavelength_eff)
+    hs_effective_m = np.where(invalid, np.nan, np.minimum(hs_m * height_amplification, 0.142 * wavelength_eff))
 
     # Flag violent breaking / tide-rip conditions when opposing current strongly steepens waves
-    tide_rip_hazard = (u_opp_over_cg >= 0.12) | (steepening_factor >= 1.35)
+    tide_rip_hazard = (~invalid) & ((u_opp_over_cg >= 0.12) | (steepening_factor >= 1.35))
 
     def _fmt(arr: np.ndarray, as_bool: bool = False) -> float | bool | np.ndarray:
         if is_scalar:

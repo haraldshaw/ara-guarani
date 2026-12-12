@@ -496,21 +496,45 @@ def test_contour_parallel_tracks_exact_sloped_planes():
     assert min(hdg_ew, abs(180.0 - hdg_ew)) < 0.5, f"Expected 0° N-S contours, got {hdg_ew}°"
 
 
+def test_bathymetry_grid_rejects_singleton_dimension():
+    """1x1 grids must fail cleanly with ValueError instead of crashing inside np.gradient."""
+    with pytest.raises(ValueError, match="at least 2"):
+        BathymetryGrid("tiny", np.array([-55.0]), np.array([-65.0]), np.array([[-100.0]]))
+
+
+def test_geotiff_pixel_is_area_floor_convention():
+    """Regression test (Audit Finding #1): RasterPixelIsArea must use floor(), not round()."""
+    from bathymetry import _geotiff_latlon_to_rc
+
+    # Pixel (0, 0) spans lon [-180.0, -179.0) and lat (-51.0, -50.0]
+    # Point at (-50.85, -179.23) is frac (0.85, 0.77) -> floor=(0, 0), whereas buggy round() would give (1, 1)!
+    r_area, c_area = _geotiff_latlon_to_rc(-50.85, -179.23, lat0=-50.0, lon0=-180.0, dlat=1.0, dlon=1.0, raster_type=1)
+    assert (r_area, c_area) == (0, 0)
+    # Under PixelIsPoint (raster_type=2), same point rounds to (1, 1)
+    r_pt, c_pt = _geotiff_latlon_to_rc(-50.85, -179.23, lat0=-50.0, lon0=-180.0, dlat=1.0, dlon=1.0, raster_type=2)
+    assert (r_pt, c_pt) == (1, 1)
+
+
 def test_ibcso_v2_coverage_audit_cross_check():
-    """IBCSO v2 must confirm both Olex/PS97 presence on shelf and TID=41 unmapped status at primary fixes."""
+    """IBCSO v2 (true RasterPixelIsArea) verifies corridor bands, fixes, and Polarstern PS97 presence."""
     from bathymetry import ibcso_coverage_audit
     from geodesy import build_archival_positions, verified_declination_table
 
     b_pri = load_gmrt("priority")
     pos_df = build_archival_positions(verified_declination_table())
-    summary, fix_df = ibcso_coverage_audit(b_pri, pos_df)
+    summary, fix_df, box_df = ibcso_coverage_audit(b_pri, pos_df)
 
-    assert summary["shelf_0_200m"]["n_px"] > 400
-    assert summary["shelf_0_200m"]["olex_pct"] > 40.0
-    assert summary["shelf_0_200m"]["multibeam_pct"] > 2.0
+    assert summary["geotiff_raster_type"] == 1
+    assert summary["geotiff_pixel_convention"] == "RasterPixelIsArea"
+    assert summary["shelf_0_200m"]["n_px"] > 500
+    assert summary["shelf_0_200m"]["olex_pct"] > 50.0
+    assert 3.0 < summary["shelf_0_200m"]["multibeam_pct"] < 6.0
+    assert summary["upper_slope_200_500m"]["multibeam_pct"] > 14.0
     assert summary["polarstern_ps97_px"] > 50
     by_fix = fix_df.set_index("fix_key")
-    # Primary archival fixes must be verified unmapped (TID=41 interpolated)
+    # Under true PixelIsArea (floor): Cabo Hall & B.N.P. 62/919 are TID=41; 8nm SW CBS is Olex (17); 220° is SB (10)
     assert by_fix.loc["cabo_hall_last_contact", "ibcso_tid"] == 41
-    assert by_fix.loc["oil_slick_cbs_sw", "ibcso_tid"] == 41
     assert by_fix.loc["bnp_62_919_honors", "ibcso_tid"] == 41
+    assert by_fix.loc["oil_slick_cbs_sw", "ibcso_tid"] == 17
+    assert by_fix.loc["oil_slick_cbs_220", "ibcso_tid"] == 10
+    assert len(box_df) == 0

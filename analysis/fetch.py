@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = Path(os.environ.get("GUARANI_CACHE", str(ROOT / "cache")))
 RESULTS = ROOT / "results"
 
-USER_AGENT = "ARAGuaraniForensicStudy/1.0 (+https://github.com/local/ara-guarani; scientific research)"
+USER_AGENT = "ARAGuaraniForensicStudy/1.0 (scientific research; reproducible maritime archaeology)"
 
 # 1. NOAA / IAGA IGRF-14 official spherical harmonic coefficients
 IGRF14_URL = "https://www.ngdc.noaa.gov/IAGA/vmod/coeffs/igrf14coeffs.txt"
@@ -113,6 +113,17 @@ def session() -> requests.Session:
     return s
 
 
+def _validate_downloaded_payload(dest: Path) -> None:
+    """Reject empty files or HTML error pages saved where data files are expected."""
+    size = dest.stat().st_size
+    if size <= 0:
+        raise RuntimeError(f"Downloaded empty payload for {dest.name}")
+    if dest.suffix.lower() in {".txt", ".csv", ".json", ".nc", ".tif"}:
+        head = dest.read_bytes()[:256].lstrip().lower()
+        if head.startswith(b"<!doctype html") or head.startswith(b"<html"):
+            raise RuntimeError(f"Received HTML error page instead of data payload for {dest.name}")
+
+
 def download(url: str, dest: Path, sess: requests.Session, timeout: int = 90) -> Path:
     """Download `url` to `dest` atomically if not already cached."""
     if dest.exists() and dest.stat().st_size > 0:
@@ -128,6 +139,7 @@ def download(url: str, dest: Path, sess: requests.Session, timeout: int = 90) ->
                     for chunk in r.iter_content(chunk_size=131072):
                         if chunk:
                             f.write(chunk)
+            _validate_downloaded_payload(tmp)
             tmp.replace(dest)
             return dest
         except Exception as err:
@@ -175,44 +187,55 @@ def fetch_era5_grid(dest: Path, sess: requests.Session) -> Path:
     return dest
 
 
-def manifest_files() -> list[Path]:
+def sha256_file(path: Path) -> str:
+    """Return hex SHA-256 digest for `path`."""
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(131072), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def manifest_files(cache_dir: Path | None = None) -> list[Path]:
+    cdir = Path(cache_dir) if cache_dir is not None else CACHE
     files = [
-        CACHE / "igrf14coeffs.txt",
-        CACHE / "era5_1958_oct13_21.json",
-        CACHE / "gdp_monthlymeans_oct.csv",
-        CACHE / "gdp_currentvariance.csv",
-        CACHE / "gdp_drifters_corridor_6hr.csv",
-        CACHE / "gdp_drifters_malvinas_6hr.csv",
-        CACHE / "uhslc_h600a_ushuaia.csv",
-        CACHE / "ibcso_v2_rid.tif",
-        CACHE / "ibcso_v2_tid.tif",
+        cdir / "igrf14coeffs.txt",
+        cdir / "era5_1958_oct13_21.json",
+        cdir / "gdp_monthlymeans_oct.csv",
+        cdir / "gdp_currentvariance.csv",
+        cdir / "gdp_drifters_corridor_6hr.csv",
+        cdir / "gdp_drifters_malvinas_6hr.csv",
+        cdir / "uhslc_h600a_ushuaia.csv",
+        cdir / "ibcso_v2_rid.tif",
+        cdir / "ibcso_v2_tid.tif",
     ]
     for stn in ISD_STATIONS_1958.values():
-        files.append(CACHE / stn["filename"])
+        files.append(cdir / stn["filename"])
     for fname in GMRT_REQUESTS:
-        files.append(CACHE / fname)
+        files.append(cdir / fname)
     return files
 
 
-def prepare(verbose: bool = True) -> list[Path]:
-    """Download all public datasets into CACHE if missing and return cached paths."""
-    CACHE.mkdir(parents=True, exist_ok=True)
+def prepare(verbose: bool = True, cache_dir: Path | None = None) -> list[Path]:
+    """Download all 18 public datasets into `cache_dir` (default CACHE) if missing."""
+    cdir = Path(cache_dir) if cache_dir is not None else CACHE
+    cdir.mkdir(parents=True, exist_ok=True)
     sess = session()
     tasks = [
-        ("IGRF-14 geomagnetic model", IGRF14_URL, CACHE / "igrf14coeffs.txt"),
-        ("NOAA GDP October mean currents", GDP_MONTHLY_URL, CACHE / "gdp_monthlymeans_oct.csv"),
-        ("NOAA GDP eddy variance tensor", GDP_VARIANCE_URL, CACHE / "gdp_currentvariance.csv"),
-        ("NOAA GDP corridor 6-hr drifters", GDP_DRIFTERS_CORRIDOR_URL, CACHE / "gdp_drifters_corridor_6hr.csv"),
-        ("NOAA GDP Malvinas 6-hr drifters", GDP_DRIFTERS_MALVINAS_URL, CACHE / "gdp_drifters_malvinas_6hr.csv"),
-        ("UHSLC 600 Ushuaia hourly tide gauge", UHSLC_USHUAIA_URL, CACHE / "uhslc_h600a_ushuaia.csv"),
-        ("IBCSO v2 source cruise IDs (RID)", IBCSO_RID_URL, CACHE / "ibcso_v2_rid.tif"),
-        ("IBCSO v2 source types (TID)", IBCSO_TID_URL, CACHE / "ibcso_v2_tid.tif"),
+        ("IGRF-14 geomagnetic model", IGRF14_URL, cdir / "igrf14coeffs.txt"),
+        ("NOAA GDP October mean currents", GDP_MONTHLY_URL, cdir / "gdp_monthlymeans_oct.csv"),
+        ("NOAA GDP eddy variance tensor", GDP_VARIANCE_URL, cdir / "gdp_currentvariance.csv"),
+        ("NOAA GDP corridor 6-hr drifters", GDP_DRIFTERS_CORRIDOR_URL, cdir / "gdp_drifters_corridor_6hr.csv"),
+        ("NOAA GDP Malvinas 6-hr drifters", GDP_DRIFTERS_MALVINAS_URL, cdir / "gdp_drifters_malvinas_6hr.csv"),
+        ("UHSLC 600 Ushuaia hourly tide gauge", UHSLC_USHUAIA_URL, cdir / "uhslc_h600a_ushuaia.csv"),
+        ("IBCSO v2 source cruise IDs (RID)", IBCSO_RID_URL, cdir / "ibcso_v2_rid.tif"),
+        ("IBCSO v2 source types (TID)", IBCSO_TID_URL, cdir / "ibcso_v2_tid.tif"),
     ]
     for stn in ISD_STATIONS_1958.values():
         url = f"https://noaa-global-hourly-pds.s3.amazonaws.com/1958/{stn['id']}.csv"
-        tasks.append((f"NOAA ISD 1958 {stn['name']}", url, CACHE / stn["filename"]))
+        tasks.append((f"NOAA ISD 1958 {stn['name']}", url, cdir / stn["filename"]))
     for fname, url in GMRT_REQUESTS.items():
-        tasks.append((f"GMRT {fname}", url, CACHE / fname))
+        tasks.append((f"GMRT {fname}", url, cdir / fname))
 
     for label, url, dest in tasks:
         existed = dest.exists() and dest.stat().st_size > 0
@@ -221,32 +244,93 @@ def prepare(verbose: bool = True) -> list[Path]:
             tag = "cached" if existed else "downloaded"
             print(f"  [{tag:10s}] {label:38s} ({dest.stat().st_size / 1024:8.1f} KB)")
 
-    era_dest = CACHE / "era5_1958_oct13_21.json"
+    era_dest = cdir / "era5_1958_oct13_21.json"
     existed = era_dest.exists() and era_dest.stat().st_size > 0
     fetch_era5_grid(era_dest, sess)
     if verbose:
         tag = "cached" if existed else "downloaded"
         print(f"  [{tag:10s}] {'ERA5 1958-10-13..21 39-pt grid':38s} ({era_dest.stat().st_size / 1024:8.1f} KB)")
-    return manifest_files()
+    return manifest_files(cdir)
 
 
-def write_source_manifest(out_path: Path | None = None) -> Path:
+def verify_source_manifest(
+    manifest_path: Path | None = None,
+    cache_dir: Path | None = None,
+) -> dict[str, str]:
+    """Verify every cached dataset against the pinned SHA-256 manifest.
+
+    Fails closed (`RuntimeError`) if any file is missing, unreadable, contains an HTML error
+    payload, or does not match its recorded SHA-256 digest.
+    """
+    mpath = Path(manifest_path) if manifest_path is not None else (RESULTS / "sources.sha256")
+    cdir = Path(cache_dir) if cache_dir is not None else CACHE
+    if not mpath.exists():
+        raise FileNotFoundError(f"SHA-256 manifest not found: {mpath}")
+
+    expected: dict[str, str] = {}
+    for raw_line in mpath.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) < 2:
+            raise ValueError(f"Malformed manifest line in {mpath}: {raw_line!r}")
+        expected[parts[1]] = parts[0].lower()
+
+    mismatches: list[str] = []
+    verified: dict[str, str] = {}
+    for fname, exp_hash in expected.items():
+        fpath = cdir / fname
+        if not fpath.exists():
+            mismatches.append(f"MISSING {fname}")
+            continue
+        try:
+            _validate_downloaded_payload(fpath)
+        except Exception as exc:
+            mismatches.append(f"INVALID {fname}: {exc}")
+            continue
+        actual = sha256_file(fpath)
+        if actual != exp_hash:
+            mismatches.append(f"MISMATCH {fname}: expected {exp_hash[:12]}..., got {actual[:12]}...")
+        else:
+            verified[fname] = actual
+
+    if mismatches:
+        raise RuntimeError(
+            "SHA-256 source manifest verification failed (refusing to overwrite manifest):\n  - "
+            + "\n  - ".join(mismatches)
+        )
+    return verified
+
+
+def write_source_manifest(out_path: Path | None = None, cache_dir: Path | None = None) -> Path:
     """Compute SHA-256 digests of every downloaded input file for reproducibility."""
-    out = out_path or (RESULTS / "sources.sha256")
+    out = Path(out_path) if out_path is not None else (RESULTS / "sources.sha256")
     out.parent.mkdir(parents=True, exist_ok=True)
     lines = []
-    for p in manifest_files():
-        h = hashlib.sha256()
-        with p.open("rb") as f:
-            for chunk in iter(lambda: f.read(131072), b""):
-                h.update(chunk)
-        lines.append(f"{h.hexdigest()}  {p.name}")
-    out.write_text("\n".join(lines) + "\n")
+    for p in manifest_files(cache_dir):
+        _validate_downloaded_payload(p)
+        lines.append(f"{sha256_file(p)}  {p.name}")
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return out
 
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Download and verify ARA Guaraní public datasets.")
+    parser.add_argument(
+        "--refresh-manifest",
+        action="store_true",
+        help="Recompute and overwrite results/sources.sha256 instead of verifying against it.",
+    )
+    args = parser.parse_args()
     print("Preparing ARA Guaraní (1958) public data cache...")
     prepare(verbose=True)
-    m = write_source_manifest()
-    print(f"Wrote SHA-256 manifest: {m}")
+    manifest = RESULTS / "sources.sha256"
+    if args.refresh_manifest or not manifest.exists():
+        m = write_source_manifest(manifest)
+        print(f"Wrote SHA-256 manifest: {m}")
+    else:
+        v = verify_source_manifest(manifest)
+        print(f"Verified {len(v)} cached datasets against SHA-256 manifest: {manifest}")

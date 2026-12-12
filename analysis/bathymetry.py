@@ -103,6 +103,8 @@ class BathymetryGrid:
 
         if self.lats.ndim != 1 or self.lons.ndim != 1:
             raise ValueError("lats and lons must be 1D arrays")
+        if len(self.lats) < 2 or len(self.lons) < 2:
+            raise ValueError("BathymetryGrid requires at least 2 latitude and 2 longitude points")
         if not np.all(np.diff(self.lats) > 0):
             raise ValueError("lats must be strictly ascending")
         if not np.all(np.diff(self.lons) > 0):
@@ -607,32 +609,78 @@ def scan_multibeam_anomalies(
     return pd.DataFrame([rec for _, rec in records], columns=cols)
 
 
+def _geotiff_raster_type(im) -> int:
+    """Return GeoTIFF GTRasterTypeGeoKey (1025): 1 = RasterPixelIsArea, 2 = RasterPixelIsPoint."""
+    gkd = im.tag_v2.get(34735)
+    if gkd is not None and len(gkd) >= 4:
+        n_keys = int(gkd[3])
+        for k in range(n_keys):
+            base = 4 + 4 * k
+            if base + 3 < len(gkd) and int(gkd[base]) == 1025:
+                return int(gkd[base + 3])
+    return 1  # Default GeoTIFF convention: RasterPixelIsArea
+
+
+def _geotiff_latlon_to_rc(
+    lat: float,
+    lon: float,
+    lat0: float,
+    lon0: float,
+    dlat: float,
+    dlon: float,
+    raster_type: int = 1,
+) -> tuple[int, int]:
+    """Map WGS84 `(lat, lon)` to exact GeoTIFF `(row, col)` respecting PixelIsArea vs PixelIsPoint."""
+    import math
+
+    if raster_type == 1:
+        # RasterPixelIsArea: tiepoint (0, 0) is upper-left corner of pixel (0, 0);
+        # pixel (r, c) spans [lon0 + c*dlon, lon0 + (c+1)*dlon) x (lat0 - (r+1)*dlat, lat0 - r*dlat].
+        c = math.floor((lon - lon0) / dlon)
+        r = math.floor((lat0 - lat) / dlat)
+    else:
+        # RasterPixelIsPoint: tiepoint (0, 0) is center of pixel (0, 0).
+        c = int(round((lon - lon0) / dlon))
+        r = int(round((lat0 - lat) / dlat))
+    return r, c
+
+
 def ibcso_coverage_audit(
     bathy_priority: BathymetryGrid,
     pos_df: pd.DataFrame,
     cache_dir: Path = CACHE,
-) -> tuple[dict, pd.DataFrame]:
+    extra_points: list[tuple[str, str, float, float]] | None = None,
+    boxes_df: pd.DataFrame | None = None,
+) -> tuple[dict, pd.DataFrame, pd.DataFrame]:
     """Cross-check GMRT v4.3 coverage against IBCSO v2 (Dorschel et al. 2022) TID/RID rasters.
 
-    Quantifies direct multibeam (TID=11: RV Polarstern PS97, GAP98, EW9101), single-beam (TID=10),
-    coarse commercial trawler Olex.xyz grid (TID=17 / RID=11019), and purely interpolated unmapped
-    ocean (TID=41) across the Cabo Hall - Cabo Buen Suceso shelf and at all archival fixes.
+    Properly honors GeoTIFF `GTRasterTypeGeoKey (1025) = 1` (`RasterPixelIsArea`), using
+    `floor()` for point lookups and `+0.5` pixel centers for gridded depth-band classification.
+    Returns `(summary_dict, fixes_df, boxes_audit_df)`.
     """
     from PIL import Image
 
     Image.MAX_IMAGE_PIXELS = None
     rid_path = Path(cache_dir) / "ibcso_v2_rid.tif"
     tid_path = Path(cache_dir) / "ibcso_v2_tid.tif"
+    tid_labels = {
+        0: "Land",
+        10: "Singlebeam",
+        11: "Multibeam (PS97/GAP98/EW9101)",
+        17: "Olex.xyz trawler grid (~500-1000m)",
+        41: "Interpolated (NO direct soundings)",
+    }
+
     with Image.open(rid_path) as im_rid, Image.open(tid_path) as im_tid:
         scale = im_rid.tag_v2[33550]
         tie = im_rid.tag_v2[33922]
+        raster_type = _geotiff_raster_type(im_rid)
         lon0, lat0 = float(tie[3]), float(tie[4])
         dlon, dlat = float(scale[0]), float(scale[1])
+        center_off = 0.5 if raster_type == 1 else 0.0
 
         def _px(lat: float, lon: float) -> tuple[int, int]:
-            c = int(round((lon - lon0) / dlon))
-            r = int(round((lat0 - lat) / dlat))
-            return r, c
+            return _geotiff_latlon_to_rc(lat, lon, lat0, lon0, dlat, dlon, raster_type)
 
         # Priority shelf/slope corridor: lat [-55.20, -54.92], lon [-65.85, -65.10]
         r0, c0 = _px(-54.92, -65.85)
@@ -640,13 +688,15 @@ def ibcso_coverage_audit(
         rid = np.array(im_rid.crop((c0, r0, c1 + 1, r1 + 1)))
         tid = np.array(im_tid.crop((c0, r0, c1 + 1, r1 + 1)))
 
-        rr = np.arange(r0, r1 + 1)
-        cc = np.arange(c0, c1 + 1)
-        lats_sub = lat0 - rr * dlat
-        lons_sub = lon0 + cc * dlon
+        rr = np.arange(r0, r1 + 1, dtype=np.float64)
+        cc = np.arange(c0, c1 + 1, dtype=np.float64)
+        lats_sub = lat0 - (rr + center_off) * dlat
+        lons_sub = lon0 + (cc + center_off) * dlon
         la2d, lo2d = np.meshgrid(lats_sub, lons_sub, indexing="ij")
         depth = bathy_priority.depth_m(la2d, lo2d)
-        ocean = (~bathy_priority.is_land(la2d, lo2d)) & (depth > 0.0)
+        # Pixel centers must lie strictly inside corridor bbox and ocean
+        in_box = (la2d >= -55.20) & (la2d <= -54.92) & (lo2d >= -65.85) & (lo2d <= -65.10)
+        ocean = in_box & (~bathy_priority.is_land(la2d, lo2d)) & (depth > 0.0) & (tid != 0)
 
         def _band_stats(mask: np.ndarray) -> dict:
             n = int(mask.sum())
@@ -672,17 +722,18 @@ def ibcso_coverage_audit(
         s_200_500 = _band_stats(ocean & (depth > 200.0) & (depth <= 500.0))
         s_gt500 = _band_stats(ocean & (depth > 500.0))
 
-        # Check exact archival fixes (True Nautical)
-        tid_labels = {
-            10: "Singlebeam",
-            11: "Multibeam (PS97/GAP98/EW9101)",
-            17: "Olex.xyz trawler grid (~500-1000m)",
-            41: "Interpolated (NO direct soundings)",
-        }
+        # Check exact archival fixes (True Nautical) + any extra points (MAP, Tier centers)
         fix_rows = []
         sub_pos = pos_df[(pos_df["convention"] == "true") & (pos_df["mile_unit"] == "nautical")]
-        for row in sub_pos.itertuples():
-            r_f, c_f = _px(float(row.lat), float(row.lon))
+        query_pts: list[tuple[str, str, float, float]] = [
+            (str(row.fix_key), str(row.label), float(row.lat), float(row.lon))
+            for row in sub_pos.itertuples()
+        ]
+        if extra_points:
+            query_pts.extend(extra_points)
+
+        for key, label, lat_q, lon_q in query_pts:
+            r_f, c_f = _px(lat_q, lon_q)
             if 0 <= r_f < im_tid.size[1] and 0 <= c_f < im_tid.size[0]:
                 tv = int(im_tid.getpixel((c_f, r_f)))
                 rv = int(im_rid.getpixel((c_f, r_f)))
@@ -690,17 +741,59 @@ def ibcso_coverage_audit(
                 tv, rv = -1, -1
             fix_rows.append(
                 {
-                    "fix_key": row.fix_key,
-                    "label": row.label,
-                    "lat": float(row.lat),
-                    "lon": float(row.lon),
+                    "fix_key": key,
+                    "label": label,
+                    "lat": lat_q,
+                    "lon": lon_q,
                     "ibcso_tid": tv,
                     "ibcso_rid": rv,
                     "ibcso_source": tid_labels.get(tv, f"TID {tv}"),
                 }
             )
 
+        # Optional per-box IBCSO pixel composition audit for Tier 1A..3
+        box_rows = []
+        if boxes_df is not None and len(boxes_df) > 0:
+            for brow in boxes_df.itertuples():
+                br0, bc0 = _px(float(brow.lat_max), float(brow.lon_min))
+                br1, bc1 = _px(float(brow.lat_min), float(brow.lon_max))
+                b_tid = np.array(im_tid.crop((bc0, br0, bc1 + 1, br1 + 1)))
+                b_rid = np.array(im_rid.crop((bc0, br0, bc1 + 1, br1 + 1)))
+                b_ocean = b_tid != 0
+                n_b = int(b_ocean.sum())
+                t_o = b_tid[b_ocean]
+                r_o = b_rid[b_ocean]
+                mb_n = int((t_o == 11).sum())
+                sb_n = int((t_o == 10).sum())
+                olex_n = int(((t_o == 17) | (r_o == 11019)).sum())
+                unm_n = int((t_o >= 40).sum())
+                ps97_n = int((r_o == 10857).sum())
+                gap98_n = int((r_o == 10847).sum())
+                c_r, c_c = _px(float(brow.center_lat), float(brow.center_lon))
+                c_tid = int(im_tid.getpixel((c_c, c_r)))
+                c_rid = int(im_rid.getpixel((c_c, c_r)))
+                box_rows.append(
+                    {
+                        "tier": str(brow.tier),
+                        "ibcso_total_px": n_b,
+                        "multibeam_px": mb_n,
+                        "multibeam_pct": float(100.0 * mb_n / max(n_b, 1)),
+                        "polarstern_ps97_px": ps97_n,
+                        "gap98_px": gap98_n,
+                        "singlebeam_px": sb_n,
+                        "olex_px": olex_n,
+                        "olex_pct": float(100.0 * olex_n / max(n_b, 1)),
+                        "interp_unmapped_px": unm_n,
+                        "interp_unmapped_pct": float(100.0 * unm_n / max(n_b, 1)),
+                        "center_ibcso_tid": c_tid,
+                        "center_ibcso_rid": c_rid,
+                        "center_ibcso_source": tid_labels.get(c_tid, f"TID {c_tid}"),
+                    }
+                )
+
     summary = {
+        "geotiff_raster_type": int(raster_type),
+        "geotiff_pixel_convention": "RasterPixelIsArea" if raster_type == 1 else "RasterPixelIsPoint",
         "corridor_bbox": [-55.20, -54.92, -65.85, -65.10],
         "shelf_0_200m": s_0_200,
         "upper_slope_200_500m": s_200_500,
@@ -710,7 +803,7 @@ def ibcso_coverage_audit(
         "ew9101_px": int((rid[ocean] == 10888).sum()),
         "olex_px": int((rid[ocean] == 11019).sum()),
     }
-    return summary, pd.DataFrame(fix_rows)
+    return summary, pd.DataFrame(fix_rows), pd.DataFrame(box_rows)
 
 
 if __name__ == "__main__":

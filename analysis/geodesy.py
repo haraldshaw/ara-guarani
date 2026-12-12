@@ -159,6 +159,10 @@ def project_fix(
     unit_m: float = NM_TO_M,
 ) -> tuple[float, float, float]:
     """Project (lon, lat) from landmark along true bearing = bearing_deg + declination_deg_e."""
+    if distance_units < 0.0:
+        raise ValueError(f"distance_units must be non-negative, got {distance_units}")
+    if unit_m <= 0.0:
+        raise ValueError(f"unit_m must be positive, got {unit_m}")
     lm = LANDMARKS[landmark_key]
     true_az = (bearing_deg + declination_deg_e) % 360.0
     lon2, lat2, _ = GEOD.fwd(lm.lon, lm.lat, true_az, distance_units * unit_m)

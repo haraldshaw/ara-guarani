@@ -1,6 +1,8 @@
 fix_key,label,lat,lon,ibcso_tid,ibcso_rid,ibcso_source
 isla_nueva_emergency,10 nm SW of Isla Nueva,-55.34806,-66.77857,41,-32768,Interpolated (NO direct soundings)
 cabo_hall_last_contact,7 nm S of Cabo Hall,-55.06347,-65.55585,41,-32768,Interpolated (NO direct soundings)
-oil_slick_cbs_sw,8 nm SW of Cabo Buen Suceso (active seabed oil upwelling),-55.03443,-65.55725,41,-32768,Interpolated (NO direct soundings)
-oil_slick_cbs_220,8 nm on 220° from Cabo Buen Suceso (transcription test),-55.04229,-65.54238,17,11019,Olex.xyz trawler grid (~500-1000m)
+oil_slick_cbs_sw,8 nm SW of Cabo Buen Suceso (active seabed oil upwelling),-55.03443,-65.55725,17,11019,Olex.xyz trawler grid (~500-1000m)
+oil_slick_cbs_220,8 nm on 220° from Cabo Buen Suceso (transcription test),-55.04229,-65.54238,10,10752,Singlebeam
 bnp_62_919_honors,6.5 nm Mv. 161° of Cabo Buen Suceso (B.N.P. 62/919),-55.04266,-65.33209,41,-32768,Interpolated (NO direct soundings)
+consensus_map,Consensus Physics MAP,-55.05182,-65.54813,17,11019,Olex.xyz trawler grid (~500-1000m)
+scenario_b_map,Scenario B Crippled-Drift MAP,-55.02727,-65.36589,17,11019,Olex.xyz trawler grid (~500-1000m)

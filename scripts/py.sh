@@ -6,14 +6,41 @@ PY="${ROOT}/.venv/bin/python"
 if [[ ! -x "${PY}" ]]; then
   PY="$(command -v python3)"
 fi
+
+_ld_has_lib() {
+  local lib="$1"
+  local IFS=':'
+  local dir
+  for dir in ${LD_LIBRARY_PATH:-}; do
+    if [[ -n "${dir}" && -e "${dir}/${lib}" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 if [[ -d /nix/store ]]; then
-  for lib in libstdc++.so.6 libz.so.1; do
-    if [[ "${LD_LIBRARY_PATH:-}" != *"${lib%%.*}"* ]]; then
-      LIB_DIR="$(dirname "$(find /nix/store -maxdepth 3 -name "${lib}" 2>/dev/null | head -n 1)" 2>/dev/null || true)"
-      if [[ -n "${LIB_DIR}" && -d "${LIB_DIR}" && ":${LD_LIBRARY_PATH:-}:" != *":${LIB_DIR}:"* ]]; then
+  for spec in "libstdc++.so.6:*-gcc-*-lib/lib" "libz.so.1:*-zlib-*/lib"; do
+    lib="${spec%%:*}"
+    glob="${spec#*:}"
+    if _ld_has_lib "${lib}"; then
+      continue
+    fi
+    LIB_PATH=""
+    # Search canonical NixOS gcc/zlib store outputs deterministically; never fall back to '.'
+    for candidate in /nix/store/${glob}/${lib}; do
+      if [[ -e "${candidate}" ]]; then
+        LIB_PATH="${candidate}"
+        break
+      fi
+    done
+    if [[ -n "${LIB_PATH}" ]]; then
+      LIB_DIR="$(dirname "${LIB_PATH}")"
+      if [[ -n "${LIB_DIR}" && "${LIB_DIR}" != "." && -d "${LIB_DIR}" && ":${LD_LIBRARY_PATH:-}:" != *":${LIB_DIR}:"* ]]; then
         export LD_LIBRARY_PATH="${LIB_DIR}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
       fi
     fi
   done
 fi
+
 exec "${PY}" "$@"

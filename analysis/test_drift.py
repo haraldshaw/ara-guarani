@@ -11,18 +11,11 @@ import numpy as np
 import pytest
 
 from bathymetry import load_gmrt
-from bayesian import (
-    combine_posterior,
-    credible_region_stats,
-    gaussian_point_likelihood,
-    hpd_level_map,
-    make_posterior_grid,
-    ocean_mask_on_grid,
-    run_sensitivity_suite,
-)
+from bayesian import combine_posterior, make_posterior_grid, run_sensitivity_suite
 from drift import (
     bunker_c_weathering_fraction,
     deflect_vector_left,
+    seepage_oil_likelihood_grid,
     simulate_surface_oil_96hr,
     simulate_vessel_drift,
     step_latlon,
@@ -131,3 +124,37 @@ def test_bayesian_posteriors_normalization_ocean_mask_and_anticircularity():
     assert s_d["dist_map_to_bnp161_km"] <= s_c["dist_map_to_bnp161_km"] + 0.5
     assert len(scen_df) == 10
     assert len(oil_df) >= 3
+
+
+def test_edge_inputs_weathering_and_combine_posterior():
+    """Empty weathering arrays return empty arrays cleanly; invalid combine_posterior weight fails closed."""
+    empty_res = bunker_c_weathering_fraction(np.array([]))
+    assert empty_res["bunker_c_remaining_frac"].size == 0
+    assert empty_res["diesel_remaining_frac"].size == 0
+
+    mask = np.ones((4, 4), dtype=bool)
+    prior = np.full((4, 4), 1.0 / 16.0)
+    lik = np.ones((4, 4))
+    with pytest.raises(ValueError, match="0 <= w <= 1"):
+        combine_posterior(prior, mask, [(lik, 1.5)])
+
+
+def test_standalone_seepage_and_surface_oil_simulators():
+    """Standalone verification of seepage_oil_likelihood_grid and simulate_surface_oil_96hr."""
+    era5 = ERA5WindField()
+    ocean = OceanCurrentField()
+    tide = TidalStreamModel()
+    b_pri = load_gmrt("priority")
+    b_wide = load_gmrt("wide")
+
+    lats, lons = make_posterior_grid()
+    l_seep = seepage_oil_likelihood_grid(ocean, era5, b_pri, lats[::3], lons[::3], -55.0344, -65.5573)
+    assert l_seep.shape == (len(lats[::3]), len(lons[::3]))
+    assert np.isfinite(l_seep).all()
+    assert 0.99 <= l_seep.max() <= 1.0 + 1e-9
+
+    oil_df = simulate_surface_oil_96hr(era5, ocean, tide, b_wide, n_particles=300, wind_mode="calibrated", seed=77)
+    assert len(oil_df) == 300
+    fl = oil_df[~oil_df["stranded"]]
+    assert len(fl) > 20
+    assert (fl["dist_cbs_96h_nm"] < 220.0).all()

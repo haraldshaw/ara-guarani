@@ -15,9 +15,6 @@ from geodesy import (
     build_archival_positions,
     build_convergence_audit,
     geodesic_km,
-    independent_declination,
-    load_igrf14_1958,
-    ppigrf_declination,
     project_fix,
     transit_kinematics,
     verified_declination_table,
@@ -67,3 +64,9 @@ def test_isla_nueva_transit_kinematics_physical_bounds():
     assert 60.0 < kin["bearing_deg"].iloc[0] < 78.0
     # Hours decrease monotonically with speed made good
     assert (np.diff(kin["hours_from_centroid"]) < 0).all()
+
+
+def test_project_fix_rejects_negative_distance():
+    """Negative range must fail closed with ValueError."""
+    with pytest.raises(ValueError, match="non-negative"):
+        project_fix("cabo_hall", 180.0, -5.0, 0.0)
