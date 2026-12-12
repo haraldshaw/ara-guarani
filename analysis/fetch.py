@@ -56,17 +56,19 @@ GDP_VARIANCE_URL = (
     ",N[(-69.0):1:(-57.0)][(-57.0):1:(-50.5)]"
 )
 # Real satellite-tracked 6-hour drifters transiting the southern Tierra del Fuego / Le Maire corridor
+# Upper-bounded in time so upstream NOAA AOML appends never invalidate the pinned SHA-256 manifest.
 GDP_DRIFTERS_CORRIDOR_URL = (
     "https://erddap.aoml.noaa.gov/gdp/erddap/tabledap/drifter_6hour_qc.csv"
     "?ID,time,latitude,longitude,ve,vn,sst"
     "&latitude%3E=-56.0&latitude%3C=-54.5&longitude%3E=-67.2&longitude%3C=-63.5"
+    "&time%3C=2025-06-30T23:59:59Z"
 )
-# Wider South Atlantic / Malvinas follow-on box (2015+) to track real drifters downstream 4-10 days!
+# Wider South Atlantic / Malvinas follow-on box (2015-2025) to track real drifters downstream 4-10 days!
 GDP_DRIFTERS_MALVINAS_URL = (
     "https://erddap.aoml.noaa.gov/gdp/erddap/tabledap/drifter_6hour_qc.csv"
     "?ID,time,latitude,longitude,ve,vn,sst"
     "&latitude%3E=-56.2&latitude%3C=-50.5&longitude%3E=-67.2&longitude%3C=-57.0"
-    "&time%3E=2015-01-01T00:00:00Z"
+    "&time%3E=2015-01-01T00:00:00Z&time%3C=2025-06-30T23:59:59Z"
 )
 
 # 4. GMRT v4.3 Global Multi-Resolution Topography (Lamont-Doherty / MGDS)
@@ -113,25 +115,64 @@ def session() -> requests.Session:
     return s
 
 
-def _validate_downloaded_payload(dest: Path) -> None:
-    """Reject empty files or HTML error pages saved where data files are expected."""
+ERA5_VOLATILE_KEYS = frozenset({"generationtime_ms"})
+
+
+def _canonicalize_era5_payload(payload: list[dict]) -> dict:
+    """Strip per-request server timing keys and wrap ERA5 batch response for deterministic hashing."""
+    cleaned_points = [
+        {k: v for k, v in item.items() if k not in ERA5_VOLATILE_KEYS}
+        if isinstance(item, dict)
+        else item
+        for item in payload
+    ]
+    return {
+        "requested_grid_lats": ERA5_LATS_GRID,
+        "requested_grid_lons": ERA5_LONS_GRID,
+        "requested_corridor_pts": ERA5_CORRIDOR_PTS,
+        "points": cleaned_points,
+    }
+
+
+def _validate_downloaded_payload(dest: Path, target_name: str | None = None) -> None:
+    """Reject empty files or HTML error pages saved where data files are expected.
+
+    Checks unconditionally (regardless of `.tmp` suffix during atomic downloads) because none of
+    the scientific datasets fetched by this pipeline are HTML documents.
+    """
+    label = target_name or dest.name
     size = dest.stat().st_size
     if size <= 0:
-        raise RuntimeError(f"Downloaded empty payload for {dest.name}")
-    if dest.suffix.lower() in {".txt", ".csv", ".json", ".nc", ".tif"}:
-        head = dest.read_bytes()[:256].lstrip().lower()
-        if head.startswith(b"<!doctype html") or head.startswith(b"<html"):
-            raise RuntimeError(f"Received HTML error page instead of data payload for {dest.name}")
+        raise RuntimeError(f"Downloaded empty payload for {label}")
+    raw_head = dest.read_bytes()[:512]
+    if raw_head.startswith(b"\xef\xbb\xbf"):
+        raw_head = raw_head[3:]
+    head = raw_head.lstrip().lower()
+    if (
+        head.startswith(b"<!doctype html")
+        or head.startswith(b"<html")
+        or head.startswith(b"<head")
+        or head.startswith(b"<body")
+        or (head.startswith(b"<?xml") and b"<html" in head)
+    ):
+        raise RuntimeError(f"Received HTML error page instead of data payload for {label}")
 
 
-def download(url: str, dest: Path, sess: requests.Session, timeout: int = 90) -> Path:
+def download(
+    url: str,
+    dest: Path,
+    sess: requests.Session,
+    timeout: int = 90,
+    retries: int = 3,
+    backoff_s: float = 2.0,
+) -> Path:
     """Download `url` to `dest` atomically if not already cached."""
     if dest.exists() and dest.stat().st_size > 0:
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".tmp")
     last_err = None
-    for attempt in range(3):
+    for attempt in range(retries):
         try:
             with sess.get(url, stream=True, timeout=timeout) as r:
                 r.raise_for_status()
@@ -139,18 +180,25 @@ def download(url: str, dest: Path, sess: requests.Session, timeout: int = 90) ->
                     for chunk in r.iter_content(chunk_size=131072):
                         if chunk:
                             f.write(chunk)
-            _validate_downloaded_payload(tmp)
+            _validate_downloaded_payload(tmp, target_name=dest.name)
             tmp.replace(dest)
             return dest
         except Exception as err:
             last_err = err
             if tmp.exists():
                 tmp.unlink()
-            time.sleep(2.0 * (attempt + 1))
+            if attempt + 1 < retries and backoff_s > 0.0:
+                time.sleep(backoff_s * (attempt + 1))
     raise RuntimeError(f"Failed to download {url}: {last_err}")
 
 
-def fetch_era5_grid(dest: Path, sess: requests.Session) -> Path:
+def fetch_era5_grid(
+    dest: Path,
+    sess: requests.Session,
+    base_url: str = "https://archive-api.open-meteo.com/v1/archive",
+    retries: int = 3,
+    backoff_s: float = 2.0,
+) -> Path:
     """Download ERA5 hourly reanalysis for Oct 13-21, 1958 across the full 2D grid + corridor."""
     if dest.exists() and dest.stat().st_size > 0:
         return dest
@@ -163,28 +211,36 @@ def fetch_era5_grid(dest: Path, sess: requests.Session) -> Path:
     lat_str = ",".join(f"{la:.2f}" for la, _ in coords)
     lon_str = ",".join(f"{lo:.2f}" for _, lo in coords)
     url = (
-        "https://archive-api.open-meteo.com/v1/archive"
+        f"{base_url}"
         f"?latitude={lat_str}&longitude={lon_str}"
         "&start_date=1958-10-13&end_date=1958-10-21"
         "&hourly=pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_100m,temperature_2m"
         "&wind_speed_unit=ms&timezone=UTC"
     )
-    r = sess.get(url, timeout=90)
-    r.raise_for_status()
-    payload = r.json()
-    if not isinstance(payload, list) or len(payload) != len(coords):
-        raise RuntimeError(f"Unexpected ERA5 batch response length: {len(payload) if isinstance(payload, list) else type(payload)}")
-    out = {
-        "requested_grid_lats": ERA5_LATS_GRID,
-        "requested_grid_lons": ERA5_LONS_GRID,
-        "requested_corridor_pts": ERA5_CORRIDOR_PTS,
-        "points": payload,
-    }
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(out, separators=(",", ":")))
-    tmp.replace(dest)
-    return dest
+    last_err = None
+    for attempt in range(retries):
+        try:
+            r = sess.get(url, timeout=90)
+            r.raise_for_status()
+            payload = r.json()
+            if not isinstance(payload, list) or len(payload) != len(coords):
+                raise RuntimeError(
+                    f"Unexpected ERA5 batch response length: {len(payload) if isinstance(payload, list) else type(payload)}"
+                )
+            out = _canonicalize_era5_payload(payload)
+            tmp.write_text(json.dumps(out, separators=(",", ":"), sort_keys=True), encoding="utf-8")
+            _validate_downloaded_payload(tmp, target_name=dest.name)
+            tmp.replace(dest)
+            return dest
+        except Exception as err:
+            last_err = err
+            if tmp.exists():
+                tmp.unlink()
+            if attempt + 1 < retries and backoff_s > 0.0:
+                time.sleep(backoff_s * (attempt + 1))
+    raise RuntimeError(f"Failed to fetch ERA5 grid from {base_url}: {last_err}")
 
 
 def sha256_file(path: Path) -> str:

@@ -236,6 +236,10 @@ def bunker_c_weathering_fraction(
         water content, mousse volume factors, and persistence ratio for Bunker C vs MGO.
     """
     is_scalar = np.ndim(age_hours) == 0
+    if not np.isfinite(sst_c):
+        raise ValueError(f"sst_c must be finite, got {sst_c}")
+    if not np.isfinite(wind_ms):
+        raise ValueError(f"wind_ms must be finite, got {wind_ms}")
     raw_query = np.asarray(age_hours, dtype=np.float64)
     if not np.all(np.isfinite(raw_query)):
         raise ValueError("age_hours must contain only finite values")

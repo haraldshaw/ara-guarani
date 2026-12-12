@@ -127,7 +127,7 @@ def test_bayesian_posteriors_normalization_ocean_mask_and_anticircularity():
 
 
 def test_edge_inputs_weathering_and_combine_posterior():
-    """Empty weathering arrays return empty cleanly; NaN/Inf age_hours and invalid weights fail closed."""
+    """Empty weathering arrays return empty cleanly; NaN/Inf inputs and invalid weights fail closed."""
     empty_res = bunker_c_weathering_fraction(np.array([]))
     assert empty_res["bunker_c_remaining_frac"].size == 0
     assert empty_res["diesel_remaining_frac"].size == 0
@@ -138,12 +138,30 @@ def test_edge_inputs_weathering_and_combine_posterior():
         bunker_c_weathering_fraction(np.inf)
     with pytest.raises(ValueError, match="finite"):
         bunker_c_weathering_fraction(np.array([1.0, np.nan]))
+    with pytest.raises(ValueError, match="sst_c must be finite"):
+        bunker_c_weathering_fraction(24.0, sst_c=np.nan)
+    with pytest.raises(ValueError, match="wind_ms must be finite"):
+        bunker_c_weathering_fraction(24.0, wind_ms=np.nan)
+    with pytest.raises(ValueError, match="wind_ms must be finite"):
+        bunker_c_weathering_fraction(24.0, wind_ms=np.inf)
 
     mask = np.ones((4, 4), dtype=bool)
     prior = np.full((4, 4), 1.0 / 16.0)
     lik = np.ones((4, 4))
     with pytest.raises(ValueError, match="0 <= w <= 1"):
         combine_posterior(prior, mask, [(lik, 1.5)])
+    with pytest.raises(ValueError, match="0 <= w <= 1"):
+        combine_posterior(prior, mask, [(lik, np.nan)])
+
+    bad_prior = prior.copy()
+    bad_prior[0, 0] = np.nan
+    with pytest.raises(ValueError, match="prior_grid must contain only finite"):
+        combine_posterior(bad_prior, mask, [(lik, 0.5)])
+
+    bad_lik = lik.copy()
+    bad_lik[1, 1] = np.nan
+    with pytest.raises(ValueError, match="likelihood grid must contain only finite"):
+        combine_posterior(prior, mask, [(bad_lik, 0.5)])
 
 
 def test_standalone_seepage_and_surface_oil_simulators():

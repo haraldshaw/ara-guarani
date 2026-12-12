@@ -682,9 +682,15 @@ def ibcso_coverage_audit(
         def _px(lat: float, lon: float) -> tuple[int, int]:
             return _geotiff_latlon_to_rc(lat, lon, lat0, lon0, dlat, dlon, raster_type)
 
-        # Priority shelf/slope corridor: lat [-55.20, -54.92], lon [-65.85, -65.10]
-        r0, c0 = _px(-54.92, -65.85)
-        r1, c1 = _px(-55.20, -65.10)
+        img_w, img_h = im_tid.size
+        c_lat_min = float(PRIORITY_CORRIDOR["lat_min"])
+        c_lat_max = float(PRIORITY_CORRIDOR["lat_max"])
+        c_lon_min = float(PRIORITY_CORRIDOR["lon_min"])
+        c_lon_max = float(PRIORITY_CORRIDOR["lon_max"])
+
+        # Evaluate IBCSO v2 over the EXACT same PRIORITY_CORRIDOR as GMRT v4.3 multibeam_coverage_report
+        r0, c0 = _px(c_lat_max, c_lon_min)
+        r1, c1 = _px(c_lat_min, c_lon_max)
         rid = np.array(im_rid.crop((c0, r0, c1 + 1, r1 + 1)))
         tid = np.array(im_tid.crop((c0, r0, c1 + 1, r1 + 1)))
 
@@ -694,8 +700,8 @@ def ibcso_coverage_audit(
         lons_sub = lon0 + (cc + center_off) * dlon
         la2d, lo2d = np.meshgrid(lats_sub, lons_sub, indexing="ij")
         depth = bathy_priority.depth_m(la2d, lo2d)
-        # Pixel centers must lie strictly inside corridor bbox and ocean
-        in_box = (la2d >= -55.20) & (la2d <= -54.92) & (lo2d >= -65.85) & (lo2d <= -65.10)
+        # Pixel centers must lie strictly inside PRIORITY_CORRIDOR bbox and ocean
+        in_box = (la2d >= c_lat_min) & (la2d <= c_lat_max) & (lo2d >= c_lon_min) & (lo2d <= c_lon_max)
         ocean = in_box & (~bathy_priority.is_land(la2d, lo2d)) & (depth > 0.0) & (tid != 0)
 
         def _band_stats(mask: np.ndarray) -> dict:
@@ -720,6 +726,7 @@ def ibcso_coverage_audit(
 
         s_0_200 = _band_stats(ocean & (depth <= 200.0))
         s_200_500 = _band_stats(ocean & (depth > 200.0) & (depth <= 500.0))
+        s_0_500 = _band_stats(ocean & (depth <= 500.0))
         s_gt500 = _band_stats(ocean & (depth > 500.0))
 
         # Check exact archival fixes (True Nautical) + any extra points (MAP, Tier centers)
@@ -762,8 +769,48 @@ def ibcso_coverage_audit(
                 lat_hi = float(brow.lat_max)
                 lon_lo = float(brow.lon_min)
                 lon_hi = float(brow.lon_max)
-                br0, bc0 = _px(lat_hi, lon_lo)
-                br1, bc1 = _px(lat_lo, lon_hi)
+                center_lat = float(brow.center_lat)
+                center_lon = float(brow.center_lon)
+                if not all(np.isfinite([lat_lo, lat_hi, lon_lo, lon_hi, center_lat, center_lon])):
+                    raise ValueError(f"Non-finite coordinates in box {getattr(brow, 'tier', '?')}")
+                if lat_lo >= lat_hi or lon_lo >= lon_hi:
+                    raise ValueError(
+                        f"Box {getattr(brow, 'tier', '?')} must satisfy lat_min < lat_max and lon_min < lon_max; "
+                        f"got lat=[{lat_lo}, {lat_hi}], lon=[{lon_lo}, {lon_hi}]"
+                    )
+
+                c_r, c_c = _px(center_lat, center_lon)
+                if 0 <= c_r < img_h and 0 <= c_c < img_w:
+                    c_tid = int(im_tid.getpixel((c_c, c_r)))
+                    c_rid = int(im_rid.getpixel((c_c, c_r)))
+                    c_source = tid_labels.get(c_tid, f"TID {c_tid}")
+                else:
+                    c_tid, c_rid, c_source = -1, -1, "Out of IBCSO bounds"
+
+                br0_raw, bc0_raw = _px(lat_hi, lon_lo)
+                br1_raw, bc1_raw = _px(lat_lo, lon_hi)
+                br0, br1 = max(0, br0_raw), min(img_h - 1, br1_raw)
+                bc0, bc1 = max(0, bc0_raw), min(img_w - 1, bc1_raw)
+
+                if br0 > br1 or bc0 > bc1:
+                    box_rows.append(
+                        {
+                            "tier": str(brow.tier),
+                            "ibcso_eq_px": 0.0,
+                            "area_km2_checked": 0.0,
+                            "multibeam_pct": 0.0,
+                            "polarstern_ps97_pct": 0.0,
+                            "gap98_pct": 0.0,
+                            "singlebeam_pct": 0.0,
+                            "olex_pct": 0.0,
+                            "interp_unmapped_pct": 0.0,
+                            "center_ibcso_tid": c_tid,
+                            "center_ibcso_rid": c_rid,
+                            "center_ibcso_source": c_source,
+                        }
+                    )
+                    continue
+
                 b_tid = np.array(im_tid.crop((bc0, br0, bc1 + 1, br1 + 1)))
                 b_rid = np.array(im_rid.crop((bc0, br0, bc1 + 1, br1 + 1)))
 
@@ -800,9 +847,6 @@ def ibcso_coverage_audit(
                 olex_mask = b_ocean & ((b_tid == 17) | (b_rid == 11019))
                 unm_mask = b_ocean & (b_tid >= 40)
 
-                c_r, c_c = _px(float(brow.center_lat), float(brow.center_lon))
-                c_tid = int(im_tid.getpixel((c_c, c_r)))
-                c_rid = int(im_rid.getpixel((c_c, c_r)))
                 box_rows.append(
                     {
                         "tier": str(brow.tier),
@@ -816,16 +860,17 @@ def ibcso_coverage_audit(
                         "interp_unmapped_pct": float(100.0 * ov_area_km2[unm_mask].sum() / denom_a),
                         "center_ibcso_tid": c_tid,
                         "center_ibcso_rid": c_rid,
-                        "center_ibcso_source": tid_labels.get(c_tid, f"TID {c_tid}"),
+                        "center_ibcso_source": c_source,
                     }
                 )
 
     summary = {
         "geotiff_raster_type": int(raster_type),
         "geotiff_pixel_convention": "RasterPixelIsArea" if raster_type == 1 else "RasterPixelIsPoint",
-        "corridor_bbox": [-55.20, -54.92, -65.85, -65.10],
+        "corridor_bbox": [c_lat_min, c_lat_max, c_lon_min, c_lon_max],
         "shelf_0_200m": s_0_200,
         "upper_slope_200_500m": s_200_500,
+        "shelf_upper_slope_0_500m": s_0_500,
         "deep_gt500m": s_gt500,
         "polarstern_ps97_px": int((rid[ocean] == 10857).sum()),
         "gap98_px": int((rid[ocean] == 10847).sum()),

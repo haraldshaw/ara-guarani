@@ -166,17 +166,23 @@ def combine_posterior(
     seepage or partial debris stranding) concentrates probability without falsely zeroing out
     valid physical hypotheses.
     """
-    post = np.where(ocean_mask, np.maximum(prior_grid, 0.0), 0.0).astype(np.float64)
+    prior_arr = np.asarray(prior_grid, dtype=np.float64)
+    if not np.all(np.isfinite(prior_arr)):
+        raise ValueError("prior_grid must contain only finite values")
+    post = np.where(ocean_mask, np.maximum(prior_arr, 0.0), 0.0).astype(np.float64)
     for lik, w in likelihoods:
         wf = float(w)
-        if not (0.0 <= wf <= 1.0):
+        if not np.isfinite(wf) or not (0.0 <= wf <= 1.0):
             raise ValueError(f"Likelihood weight must satisfy 0 <= w <= 1, got {wf}")
-        lik_norm = np.clip(lik, 0.0, 1.0)
+        lik_arr = np.asarray(lik, dtype=np.float64)
+        if not np.all(np.isfinite(lik_arr)):
+            raise ValueError("likelihood grid must contain only finite values")
+        lik_norm = np.clip(lik_arr, 0.0, 1.0)
         post = post * (wf * lik_norm + (1.0 - wf))
     post = np.where(ocean_mask, post, 0.0)
     total = float(post.sum())
-    if total <= 0.0:
-        raise ValueError("Combined posterior has zero mass.")
+    if not np.isfinite(total) or total <= 0.0:
+        raise ValueError("Combined posterior has zero or non-finite mass.")
     return post / total
 
 

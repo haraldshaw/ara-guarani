@@ -2,17 +2,32 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
 import sys
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import pytest
 
-from fetch import CACHE, RESULTS, verify_source_manifest, write_source_manifest
+from fetch import (
+    CACHE,
+    ERA5_CORRIDOR_PTS,
+    ERA5_LATS_GRID,
+    ERA5_LONS_GRID,
+    RESULTS,
+    download,
+    fetch_era5_grid,
+    session,
+    sha256_file,
+    verify_source_manifest,
+    write_source_manifest,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -57,6 +72,96 @@ def test_corrupted_cache_fails_closed_and_preserves_manifest(tmp_path: Path):
 
     # Manifest must remain untouched
     assert orig_digest in manifest.read_text(encoding="utf-8")
+
+
+def test_download_rejects_http_200_html_error_page(tmp_path: Path):
+    """Regression test (Audit R3 HIGH): download() must catch HTML error pages even on .tmp suffix."""
+    attempts = {"count": 0}
+
+    class _HTMLHandler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            attempts["count"] += 1
+            body = b"\xef\xbb\xbf  <!DOCTYPE html><html><body>503 Maintenance</body></html>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format, *args):
+            pass
+
+    srv = HTTPServer(("127.0.0.1", 0), _HTMLHandler)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        dest = tmp_path / "igrf14coeffs.txt"
+        with pytest.raises(RuntimeError, match="HTML error page"):
+            download(f"http://127.0.0.1:{port}/igrf14coeffs.txt", dest, session(), retries=2, backoff_s=0.0)
+        assert not dest.exists()
+        assert not dest.with_suffix(".txt.tmp").exists()
+        assert attempts["count"] == 2
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_era5_fetch_strips_generationtime_ms_for_deterministic_hash(tmp_path: Path):
+    """Regression test (Audit R3 BLOCKER): two Open-Meteo replies differing in generationtime_ms hash identically."""
+    n_pts = len(ERA5_LATS_GRID) * len(ERA5_LONS_GRID) + len(ERA5_CORRIDOR_PTS)
+    call_idx = {"n": 0}
+
+    class _ERA5Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            call_idx["n"] += 1
+            gen_ms = 2.7786 if call_idx["n"] == 1 else 9.4123
+            # Also vary key order between calls to ensure canonical sort_keys serialization
+            if call_idx["n"] == 1:
+                payload = [
+                    {
+                        "latitude": -55.0,
+                        "longitude": -65.0,
+                        "generationtime_ms": gen_ms,
+                        "hourly": {"time": ["1958-10-15T18:00"], "pressure_msl": [987.8]},
+                    }
+                    for _ in range(n_pts)
+                ]
+            else:
+                payload = [
+                    {
+                        "hourly": {"pressure_msl": [987.8], "time": ["1958-10-15T18:00"]},
+                        "generationtime_ms": gen_ms,
+                        "longitude": -65.0,
+                        "latitude": -55.0,
+                    }
+                    for _ in range(n_pts)
+                ]
+            raw = json.dumps(payload).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def log_message(self, format, *args):
+            pass
+
+    srv = HTTPServer(("127.0.0.1", 0), _ERA5Handler)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        base_url = f"http://127.0.0.1:{port}/v1/archive"
+        p1 = fetch_era5_grid(tmp_path / "run1.json", session(), base_url=base_url, retries=2, backoff_s=0.0)
+        p2 = fetch_era5_grid(tmp_path / "run2.json", session(), base_url=base_url, retries=2, backoff_s=0.0)
+        assert sha256_file(p1) == sha256_file(p2)
+        parsed = json.loads(p1.read_text(encoding="utf-8"))
+        assert len(parsed["points"]) == n_pts
+        assert all("generationtime_ms" not in pt for pt in parsed["points"])
+    finally:
+        srv.shutdown()
+        srv.server_close()
 
 
 def test_run_py_fails_closed_under_python_O():

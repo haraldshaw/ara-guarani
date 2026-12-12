@@ -155,39 +155,47 @@
     "geotiff_raster_type": 1,
     "geotiff_pixel_convention": "RasterPixelIsArea",
     "corridor_bbox": [
-      -55.2,
-      -54.92,
-      -65.85,
-      -65.1
+      -55.25,
+      -54.94,
+      -65.95,
+      -65.05
     ],
     "shelf_0_200m": {
-      "n_px": 615,
-      "multibeam_pct": 4.390243902439025,
-      "singlebeam_pct": 5.203252032520325,
-      "olex_pct": 58.53658536585366,
-      "direct_any_pct": 68.130081300813,
-      "unmapped_interp_pct": 31.869918699186993
+      "n_px": 647,
+      "multibeam_pct": 2.1638330757341575,
+      "singlebeam_pct": 4.7913446676970635,
+      "olex_pct": 61.66924265842349,
+      "direct_any_pct": 68.62442040185472,
+      "unmapped_interp_pct": 31.375579598145286
     },
     "upper_slope_200_500m": {
-      "n_px": 500,
-      "multibeam_pct": 17.0,
-      "singlebeam_pct": 1.8,
-      "olex_pct": 36.6,
-      "direct_any_pct": 55.4,
-      "unmapped_interp_pct": 44.6
+      "n_px": 568,
+      "multibeam_pct": 16.549295774647888,
+      "singlebeam_pct": 3.3450704225352115,
+      "olex_pct": 35.38732394366197,
+      "direct_any_pct": 55.28169014084507,
+      "unmapped_interp_pct": 44.71830985915493
+    },
+    "shelf_upper_slope_0_500m": {
+      "n_px": 1215,
+      "multibeam_pct": 8.88888888888889,
+      "singlebeam_pct": 4.11522633744856,
+      "olex_pct": 49.382716049382715,
+      "direct_any_pct": 62.38683127572016,
+      "unmapped_interp_pct": 37.61316872427984
     },
     "deep_gt500m": {
-      "n_px": 632,
-      "multibeam_pct": 15.50632911392405,
-      "singlebeam_pct": 3.1645569620253164,
-      "olex_pct": 27.848101265822784,
-      "direct_any_pct": 46.51898734177215,
-      "unmapped_interp_pct": 53.48101265822785
+      "n_px": 1182,
+      "multibeam_pct": 30.710659898477157,
+      "singlebeam_pct": 3.7225042301184432,
+      "olex_pct": 25.634517766497463,
+      "direct_any_pct": 60.06768189509306,
+      "unmapped_interp_pct": 39.93231810490694
     },
-    "polarstern_ps97_px": 103,
-    "gap98_px": 45,
-    "ew9101_px": 7,
-    "olex_px": 719
+    "polarstern_ps97_px": 135,
+    "gap98_px": 51,
+    "ew9101_px": 0,
+    "olex_px": 903
   },
   "ibcso_v2_priority_boxes": [
     {

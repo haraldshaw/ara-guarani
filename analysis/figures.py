@@ -2199,7 +2199,7 @@ def _plot_05_bathymetry_sonar(
     tot_pos = 100.0 * float(boxes_df["pos"].sum())
     tot_hr = float(boxes_df["auv_survey_hours"].sum())
     n_tracks = len(tracks_geojson.get("features", []))
-    ib_shelf_mb = ibcso_summary["shelf_0_200m"]["multibeam_pct"] if ibcso_summary else 4.4
+    ib_shelf_mb = ibcso_summary["shelf_0_200m"]["multibeam_pct"] if ibcso_summary else 2.2
 
     fig = _new_plate(
         kicker="GMRT MULTIBEAM AUDIT & SONAR PLAN",

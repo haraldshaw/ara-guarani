@@ -517,8 +517,8 @@ def test_geotiff_pixel_is_area_floor_convention():
 
 
 def test_ibcso_v2_coverage_audit_cross_check():
-    """IBCSO v2 (true RasterPixelIsArea) verifies corridor bands, fixes, and Polarstern PS97 presence."""
-    from bathymetry import ibcso_coverage_audit
+    """IBCSO v2 (true RasterPixelIsArea) evaluates on exact PRIORITY_CORRIDOR matching GMRT v4.3."""
+    from bathymetry import PRIORITY_CORRIDOR, ibcso_coverage_audit
     from geodesy import build_archival_positions, verified_declination_table
 
     b_pri = load_gmrt("priority")
@@ -527,10 +527,17 @@ def test_ibcso_v2_coverage_audit_cross_check():
 
     assert summary["geotiff_raster_type"] == 1
     assert summary["geotiff_pixel_convention"] == "RasterPixelIsArea"
+    assert summary["corridor_bbox"] == [
+        PRIORITY_CORRIDOR["lat_min"],
+        PRIORITY_CORRIDOR["lat_max"],
+        PRIORITY_CORRIDOR["lon_min"],
+        PRIORITY_CORRIDOR["lon_max"],
+    ]
     assert summary["shelf_0_200m"]["n_px"] > 500
-    assert summary["shelf_0_200m"]["olex_pct"] > 50.0
-    assert 3.0 < summary["shelf_0_200m"]["multibeam_pct"] < 6.0
+    assert summary["shelf_0_200m"]["olex_pct"] > 55.0
+    assert 1.5 < summary["shelf_0_200m"]["multibeam_pct"] < 3.0
     assert summary["upper_slope_200_500m"]["multibeam_pct"] > 14.0
+    assert summary["shelf_upper_slope_0_500m"]["multibeam_pct"] > 7.0
     assert summary["polarstern_ps97_px"] > 50
     by_fix = fix_df.set_index("fix_key")
     # Under true PixelIsArea (floor): Cabo Hall & B.N.P. 62/919 are TID=41; 8nm SW CBS is Olex (17); 220° is SB (10)
@@ -539,6 +546,52 @@ def test_ibcso_v2_coverage_audit_cross_check():
     assert by_fix.loc["oil_slick_cbs_sw", "ibcso_tid"] == 17
     assert by_fix.loc["oil_slick_cbs_220", "ibcso_tid"] == 10
     assert len(box_df) == 0
+
+
+def test_ibcso_v2_per_box_bounds_and_ordering_guards():
+    """Regression test (Audit R3 MEDIUM): inverted boxes raise ValueError; OOB boxes never wrap GeoTIFF pixels."""
+    from bathymetry import ibcso_coverage_audit
+    from geodesy import build_archival_positions, verified_declination_table
+
+    b_pri = load_gmrt("priority")
+    pos_df = build_archival_positions(verified_declination_table())
+
+    inverted = pd.DataFrame(
+        [
+            {
+                "tier": "BadBox",
+                "lat_min": -55.02,
+                "lat_max": -55.07,
+                "lon_min": -65.58,
+                "lon_max": -65.50,
+                "center_lat": -55.045,
+                "center_lon": -65.54,
+            }
+        ]
+    )
+    with pytest.raises(ValueError, match="lat_min < lat_max"):
+        ibcso_coverage_audit(b_pri, pos_df, boxes_df=inverted)
+
+    oob_north = pd.DataFrame(
+        [
+            {
+                "tier": "NorthOf50S",
+                "lat_min": -49.50,
+                "lat_max": -49.00,
+                "lon_min": -65.58,
+                "lon_max": -65.50,
+                "center_lat": -49.25,
+                "center_lon": -65.54,
+            }
+        ]
+    )
+    _, _, oob_df = ibcso_coverage_audit(b_pri, pos_df, boxes_df=oob_north)
+    assert len(oob_df) == 1
+    row = oob_df.iloc[0]
+    assert row["area_km2_checked"] == 0.0
+    assert row["center_ibcso_tid"] == -1
+    assert row["center_ibcso_rid"] == -1
+    assert "Out of IBCSO bounds" in row["center_ibcso_source"]
 
 
 def test_ibcso_v2_per_box_overlap_area_conservation():
