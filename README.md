@@ -114,3 +114,5 @@ Ver [analysis/README.md](analysis/README.md) para la documentación metodológic
 *En memoria de los 38 tripulantes del buque de salvamento ARA Guaraní (R-7), desaparecidos en cumplimiento del deber el 15 de octubre de 1958.*
 
 *Fuentes públicas: NOAA/IAGA IGRF-14 · NOAA Global Hourly ISD 1958 · ECMWF ERA5 (Open-Meteo Archive) · NOAA AOML Global Drifter Program · UHSLC Station 600 (Ushuaia) · GMRT v4.3 (Lamont-Doherty / MGDS) · IBCSO v2 (AWI / PANGAEA 937574) · Archivo histórico: Clarín (21/10/1958), C.N. Pablo Arguindeguy / Histarmar, Gaceta Marinera (B.N.P. 62/919), Fundación Marambio y C.N. Jorge Irigoin.*
+
+*Licencia: código bajo MIT y figuras/entregables derivados bajo CC BY 4.0 — ver [LICENSE](LICENSE).*
