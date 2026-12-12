@@ -1,0 +1,21 @@
+fix_key,label,evidence_type,landmark_key,reported_bearing_deg,reported_range,convention,mile_unit,declination_applied_deg_e,true_azimuth_deg,lat,lon,utm_e_m,utm_n_m
+isla_nueva_emergency,10 nm SW of Isla Nueva,radio_position,isla_nueva_center,225.00000,10.00000,true,nautical,0.00000,225.00000,-55.34806,-66.77857,260448.71368,3859974.36050
+isla_nueva_emergency,10 nm SW of Isla Nueva,radio_position,isla_nueva_center,225.00000,10.00000,true,statute,0.00000,225.00000,-55.33269,-66.75145,262074.77940,3861776.47818
+isla_nueva_emergency,10 nm SW of Isla Nueva,radio_position,isla_nueva_center,225.00000,10.00000,1958_magnetic,nautical,14.78480,239.78480,-55.31406,-66.82420,257349.68293,3863596.82221
+isla_nueva_emergency,10 nm SW of Isla Nueva,radio_position,isla_nueva_center,225.00000,10.00000,1958_magnetic,statute,14.78480,239.78480,-55.30315,-66.79111,259381.85244,3864924.30330
+cabo_hall_last_contact,7 nm S of Cabo Hall,radio_position,cabo_hall,180.00000,7.00000,true,nautical,0.00000,180.00000,-55.06347,-65.55585,336782.83117,3895160.12925
+cabo_hall_last_contact,7 nm S of Cabo Hall,radio_position,cabo_hall,180.00000,7.00000,true,statute,0.00000,180.00000,-55.04822,-65.55585,336720.72583,3896857.46133
+cabo_hall_last_contact,7 nm S of Cabo Hall,radio_position,cabo_hall,180.00000,7.00000,1958_magnetic,nautical,13.95686,193.95686,-55.06003,-65.60478,333644.33526,3895428.24063
+cabo_hall_last_contact,7 nm S of Cabo Hall,radio_position,cabo_hall,180.00000,7.00000,1958_magnetic,statute,13.95686,193.95686,-55.04522,-65.59836,333993.45016,3897090.46216
+oil_slick_cbs_sw,8 nm SW of Cabo Buen Suceso (active seabed oil upwelling),oil_slick,cabo_buen_suceso,225.00000,8.00000,true,nautical,0.00000,225.00000,-55.03443,-65.55725,336575.12950,3898387.84498
+oil_slick_cbs_sw,8 nm SW of Cabo Buen Suceso (active seabed oil upwelling),oil_slick,cabo_buen_suceso,225.00000,8.00000,true,statute,0.00000,225.00000,-55.02213,-65.53574,337899.90541,3899806.59350
+oil_slick_cbs_sw,8 nm SW of Cabo Buen Suceso (active seabed oil upwelling),oil_slick,cabo_buen_suceso,225.00000,8.00000,1958_magnetic,nautical,13.83840,238.83840,-55.00914,-65.59156,334278.67048,3901120.54649
+oil_slick_cbs_sw,8 nm SW of Cabo Buen Suceso (active seabed oil upwelling),oil_slick,cabo_buen_suceso,225.00000,8.00000,1958_magnetic,statute,13.83840,238.83840,-55.00015,-65.56556,335904.36033,3902181.24257
+oil_slick_cbs_220,8 nm on 220° from Cabo Buen Suceso (transcription test),oil_slick,cabo_buen_suceso,220.00000,8.00000,true,nautical,0.00000,220.00000,-55.04229,-65.54238,337557.34610,3897547.82578
+oil_slick_cbs_220,8 nm on 220° from Cabo Buen Suceso (transcription test),oil_slick,cabo_buen_suceso,220.00000,8.00000,true,statute,0.00000,220.00000,-55.02896,-65.52281,338753.41993,3899076.63527
+oil_slick_cbs_220,8 nm on 220° from Cabo Buen Suceso (transcription test),oil_slick,cabo_buen_suceso,220.00000,8.00000,1958_magnetic,nautical,13.83840,233.83840,-55.01882,-65.58041,335031.45498,3900069.96110
+oil_slick_cbs_220,8 nm on 220° from Cabo Buen Suceso (transcription test),oil_slick,cabo_buen_suceso,220.00000,8.00000,1958_magnetic,statute,13.83840,233.83840,-55.00856,-65.55586,336558.50399,3901268.31145
+bnp_62_919_honors,6.5 nm Mv. 161° of Cabo Buen Suceso (B.N.P. 62/919),official_memorial,cabo_buen_suceso,161.00000,6.50000,true,nautical,0.00000,161.00000,-55.04266,-65.33209,350991.92483,3897975.59814
+bnp_62_919_honors,6.5 nm Mv. 161° of Cabo Buen Suceso (B.N.P. 62/919),official_memorial,cabo_buen_suceso,161.00000,6.50000,true,statute,0.00000,161.00000,-55.02927,-65.34014,350427.73872,3899448.29159
+bnp_62_919_honors,6.5 nm Mv. 161° of Cabo Buen Suceso (B.N.P. 62/919),official_memorial,cabo_buen_suceso,161.00000,6.50000,1958_magnetic_counterfactual,nautical,13.83840,174.83840,-55.04813,-65.37646,348178.52713,3897271.90743
+bnp_62_919_honors,6.5 nm Mv. 161° of Cabo Buen Suceso (B.N.P. 62/919),official_memorial,cabo_buen_suceso,161.00000,6.50000,1958_magnetic_counterfactual,statute,13.83840,174.83840,-55.03402,-65.37868,347982.95574,3898836.81387

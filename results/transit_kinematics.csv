@@ -1,0 +1,5 @@
+scenario,description,speed_made_good_kn,dist_from_centroid_nm,bearing_deg,hours_from_centroid,dist_from_sw_cape_nm,hours_from_sw_cape
+dead_in_water_drift_only,Zero steam propulsion; ENE current + gale leeway only,2.2000,45.3804,68.3574,20.6274,47.9185,21.7811
+severe_flooding_slow_steam,Crippled steam (~3 kn) + ENE current/leeway (~2 kn),5.0000,45.3804,68.3574,9.0761,47.9185,9.5837
+damaged_running_before_gale,Half steam (~5.5 kn) + ENE current/leeway (~2 kn),7.5000,45.3804,68.3574,6.0507,47.9185,6.3891
+near_full_steam_assisted,Reduced full steam (~8.5 kn) + ENE current/leeway (~2 kn),10.5000,45.3804,68.3574,4.3219,47.9185,4.5637

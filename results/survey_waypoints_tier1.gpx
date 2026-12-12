@@ -1,0 +1,458 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="ARA Guarani Forensic Sonar Search Planner">
+  <metadata>
+    <name>ARA Guarani (R-7) Priority Sonar Search Plan (Tier 1A &amp; 1B)</name>
+    <desc>Contour-parallel 300 m swath (240 m effective) AUV/towed side-scan sonar survey boxes and boustrophedon route waypoints for ARA Guarani (lost 15 Oct 1958).</desc>
+    <bounds minlat="-55.075000" minlon="-65.583178" maxlat="-55.025909" maxlon="-65.438318"/>
+  </metadata>
+  <wpt lat="-55.072273" lon="-65.583178">
+    <name>Tier1A_SW</name>
+    <desc>Tier 1A SW (Cabo Hall–CBS Convergence Core — Outer Shelf / Break); median depth 229 m</desc>
+    <sym>Waypoint</sym>
+  </wpt>
+  <wpt lat="-55.072273" lon="-65.499065">
+    <name>Tier1A_SE</name>
+    <desc>Tier 1A SE (Cabo Hall–CBS Convergence Core — Outer Shelf / Break); median depth 229 m</desc>
+    <sym>Waypoint</sym>
+  </wpt>
+  <wpt lat="-55.036818" lon="-65.499065">
+    <name>Tier1A_NE</name>
+    <desc>Tier 1A NE (Cabo Hall–CBS Convergence Core — Outer Shelf / Break); median depth 229 m</desc>
+    <sym>Waypoint</sym>
+  </wpt>
+  <wpt lat="-55.036818" lon="-65.583178">
+    <name>Tier1A_NW</name>
+    <desc>Tier 1A NW (Cabo Hall–CBS Convergence Core — Outer Shelf / Break); median depth 229 m</desc>
+    <sym>Waypoint</sym>
+  </wpt>
+  <wpt lat="-55.054545" lon="-65.541121">
+    <name>Tier1A_CTR</name>
+    <desc>Tier 1A CTR (Cabo Hall–CBS Convergence Core — Outer Shelf / Break); median depth 229 m</desc>
+    <sym>Flag, Blue</sym>
+  </wpt>
+  <wpt lat="-55.075000" lon="-65.499065">
+    <name>Tier1B_SW</name>
+    <desc>Tier 1B SW (Cabo Hall–CBS E Flank (5.8 km) — Outer Shelf / Break); median depth 255 m</desc>
+    <sym>Waypoint</sym>
+  </wpt>
+  <wpt lat="-55.075000" lon="-65.438318">
+    <name>Tier1B_SE</name>
+    <desc>Tier 1B SE (Cabo Hall–CBS E Flank (5.8 km) — Outer Shelf / Break); median depth 255 m</desc>
+    <sym>Waypoint</sym>
+  </wpt>
+  <wpt lat="-55.025909" lon="-65.438318">
+    <name>Tier1B_NE</name>
+    <desc>Tier 1B NE (Cabo Hall–CBS E Flank (5.8 km) — Outer Shelf / Break); median depth 255 m</desc>
+    <sym>Waypoint</sym>
+  </wpt>
+  <wpt lat="-55.025909" lon="-65.499065">
+    <name>Tier1B_NW</name>
+    <desc>Tier 1B NW (Cabo Hall–CBS E Flank (5.8 km) — Outer Shelf / Break); median depth 255 m</desc>
+    <sym>Waypoint</sym>
+  </wpt>
+  <wpt lat="-55.050455" lon="-65.468692">
+    <name>Tier1B_CTR</name>
+    <desc>Tier 1B CTR (Cabo Hall–CBS E Flank (5.8 km) — Outer Shelf / Break); median depth 255 m</desc>
+    <sym>Flag, Blue</sym>
+  </wpt>
+  <rte>
+    <name>Tier 1A Contour-Parallel Sonar Survey Route</name>
+    <desc>22 lines at 240 m effective spacing; heading 72.3°T; AUV effort ~11.9 h</desc>
+    <rtept lat="-55.072275" lon="-65.505249">
+      <name>Tier1A_L01_S</name>
+      <desc>Tier1A_L01 (forward, hdg 72.3°T, depth ~284 m)</desc>
+    </rtept>
+    <rtept lat="-55.071141" lon="-65.499065">
+      <name>Tier1A_L01_E</name>
+      <desc>Tier1A_L01 (forward, hdg 72.3°T, depth ~284 m)</desc>
+    </rtept>
+    <rtept lat="-55.068878" lon="-65.499065">
+      <name>Tier1A_L02_S</name>
+      <desc>Tier1A_L02 (reverse, hdg 252.3°T, depth ~278 m)</desc>
+    </rtept>
+    <rtept lat="-55.072278" lon="-65.517617">
+      <name>Tier1A_L02_E</name>
+      <desc>Tier1A_L02 (reverse, hdg 252.3°T, depth ~278 m)</desc>
+    </rtept>
+    <rtept lat="-55.072279" lon="-65.529985">
+      <name>Tier1A_L03_S</name>
+      <desc>Tier1A_L03 (forward, hdg 72.3°T, depth ~272 m)</desc>
+    </rtept>
+    <rtept lat="-55.066615" lon="-65.499065">
+      <name>Tier1A_L03_E</name>
+      <desc>Tier1A_L03 (forward, hdg 72.3°T, depth ~272 m)</desc>
+    </rtept>
+    <rtept lat="-55.064351" lon="-65.499065">
+      <name>Tier1A_L04_S</name>
+      <desc>Tier1A_L04 (reverse, hdg 252.3°T, depth ~266 m)</desc>
+    </rtept>
+    <rtept lat="-55.072280" lon="-65.542353">
+      <name>Tier1A_L04_E</name>
+      <desc>Tier1A_L04 (reverse, hdg 252.3°T, depth ~266 m)</desc>
+    </rtept>
+    <rtept lat="-55.072279" lon="-65.554721">
+      <name>Tier1A_L05_S</name>
+      <desc>Tier1A_L05 (forward, hdg 72.3°T, depth ~260 m)</desc>
+    </rtept>
+    <rtept lat="-55.062088" lon="-65.499065">
+      <name>Tier1A_L05_E</name>
+      <desc>Tier1A_L05 (forward, hdg 72.3°T, depth ~260 m)</desc>
+    </rtept>
+    <rtept lat="-55.059825" lon="-65.499065">
+      <name>Tier1A_L06_S</name>
+      <desc>Tier1A_L06 (reverse, hdg 252.3°T, depth ~255 m)</desc>
+    </rtept>
+    <rtept lat="-55.072277" lon="-65.567089">
+      <name>Tier1A_L06_E</name>
+      <desc>Tier1A_L06 (reverse, hdg 252.3°T, depth ~255 m)</desc>
+    </rtept>
+    <rtept lat="-55.072274" lon="-65.579457">
+      <name>Tier1A_L07_S</name>
+      <desc>Tier1A_L07 (forward, hdg 72.3°T, depth ~251 m)</desc>
+    </rtept>
+    <rtept lat="-55.057562" lon="-65.499065">
+      <name>Tier1A_L07_E</name>
+      <desc>Tier1A_L07 (forward, hdg 72.3°T, depth ~251 m)</desc>
+    </rtept>
+    <rtept lat="-55.055299" lon="-65.499065">
+      <name>Tier1A_L08_S</name>
+      <desc>Tier1A_L08 (reverse, hdg 252.3°T, depth ~246 m)</desc>
+    </rtept>
+    <rtept lat="-55.070691" lon="-65.583178">
+      <name>Tier1A_L08_E</name>
+      <desc>Tier1A_L08 (reverse, hdg 252.3°T, depth ~246 m)</desc>
+    </rtept>
+    <rtept lat="-55.068429" lon="-65.583178">
+      <name>Tier1A_L09_S</name>
+      <desc>Tier1A_L09 (forward, hdg 72.3°T, depth ~242 m)</desc>
+    </rtept>
+    <rtept lat="-55.053035" lon="-65.499065">
+      <name>Tier1A_L09_E</name>
+      <desc>Tier1A_L09 (forward, hdg 72.3°T, depth ~242 m)</desc>
+    </rtept>
+    <rtept lat="-55.050772" lon="-65.499065">
+      <name>Tier1A_L10_S</name>
+      <desc>Tier1A_L10 (reverse, hdg 252.3°T, depth ~238 m)</desc>
+    </rtept>
+    <rtept lat="-55.066166" lon="-65.583178">
+      <name>Tier1A_L10_E</name>
+      <desc>Tier1A_L10 (reverse, hdg 252.3°T, depth ~238 m)</desc>
+    </rtept>
+    <rtept lat="-55.063904" lon="-65.583178">
+      <name>Tier1A_L11_S</name>
+      <desc>Tier1A_L11 (forward, hdg 72.3°T, depth ~233 m)</desc>
+    </rtept>
+    <rtept lat="-55.048509" lon="-65.499065">
+      <name>Tier1A_L11_E</name>
+      <desc>Tier1A_L11 (forward, hdg 72.3°T, depth ~233 m)</desc>
+    </rtept>
+    <rtept lat="-55.046246" lon="-65.499065">
+      <name>Tier1A_L12_S</name>
+      <desc>Tier1A_L12 (reverse, hdg 252.3°T, depth ~228 m)</desc>
+    </rtept>
+    <rtept lat="-55.061642" lon="-65.583178">
+      <name>Tier1A_L12_E</name>
+      <desc>Tier1A_L12 (reverse, hdg 252.3°T, depth ~228 m)</desc>
+    </rtept>
+    <rtept lat="-55.059379" lon="-65.583178">
+      <name>Tier1A_L13_S</name>
+      <desc>Tier1A_L13 (forward, hdg 72.3°T, depth ~222 m)</desc>
+    </rtept>
+    <rtept lat="-55.043982" lon="-65.499065">
+      <name>Tier1A_L13_E</name>
+      <desc>Tier1A_L13 (forward, hdg 72.3°T, depth ~222 m)</desc>
+    </rtept>
+    <rtept lat="-55.041719" lon="-65.499065">
+      <name>Tier1A_L14_S</name>
+      <desc>Tier1A_L14 (reverse, hdg 252.3°T, depth ~217 m)</desc>
+    </rtept>
+    <rtept lat="-55.057117" lon="-65.583178">
+      <name>Tier1A_L14_E</name>
+      <desc>Tier1A_L14 (reverse, hdg 252.3°T, depth ~217 m)</desc>
+    </rtept>
+    <rtept lat="-55.054854" lon="-65.583178">
+      <name>Tier1A_L15_S</name>
+      <desc>Tier1A_L15 (forward, hdg 72.3°T, depth ~211 m)</desc>
+    </rtept>
+    <rtept lat="-55.039456" lon="-65.499065">
+      <name>Tier1A_L15_E</name>
+      <desc>Tier1A_L15 (forward, hdg 72.3°T, depth ~211 m)</desc>
+    </rtept>
+    <rtept lat="-55.037193" lon="-65.499065">
+      <name>Tier1A_L16_S</name>
+      <desc>Tier1A_L16 (reverse, hdg 252.3°T, depth ~205 m)</desc>
+    </rtept>
+    <rtept lat="-55.052592" lon="-65.583178">
+      <name>Tier1A_L16_E</name>
+      <desc>Tier1A_L16 (reverse, hdg 252.3°T, depth ~205 m)</desc>
+    </rtept>
+    <rtept lat="-55.050330" lon="-65.583178">
+      <name>Tier1A_L17_S</name>
+      <desc>Tier1A_L17 (forward, hdg 72.3°T, depth ~200 m)</desc>
+    </rtept>
+    <rtept lat="-55.036821" lon="-65.509378">
+      <name>Tier1A_L17_E</name>
+      <desc>Tier1A_L17 (forward, hdg 72.3°T, depth ~200 m)</desc>
+    </rtept>
+    <rtept lat="-55.036824" lon="-65.521734">
+      <name>Tier1A_L18_S</name>
+      <desc>Tier1A_L18 (reverse, hdg 252.3°T, depth ~196 m)</desc>
+    </rtept>
+    <rtept lat="-55.048067" lon="-65.583178">
+      <name>Tier1A_L18_E</name>
+      <desc>Tier1A_L18 (reverse, hdg 252.3°T, depth ~196 m)</desc>
+    </rtept>
+    <rtept lat="-55.045805" lon="-65.583178">
+      <name>Tier1A_L19_S</name>
+      <desc>Tier1A_L19 (forward, hdg 72.3°T, depth ~192 m)</desc>
+    </rtept>
+    <rtept lat="-55.036825" lon="-65.534091">
+      <name>Tier1A_L19_E</name>
+      <desc>Tier1A_L19 (forward, hdg 72.3°T, depth ~192 m)</desc>
+    </rtept>
+    <rtept lat="-55.036825" lon="-65.546448">
+      <name>Tier1A_L20_S</name>
+      <desc>Tier1A_L20 (reverse, hdg 252.3°T, depth ~188 m)</desc>
+    </rtept>
+    <rtept lat="-55.043543" lon="-65.583178">
+      <name>Tier1A_L20_E</name>
+      <desc>Tier1A_L20 (reverse, hdg 252.3°T, depth ~188 m)</desc>
+    </rtept>
+    <rtept lat="-55.041280" lon="-65.583178">
+      <name>Tier1A_L21_S</name>
+      <desc>Tier1A_L21 (forward, hdg 72.3°T, depth ~184 m)</desc>
+    </rtept>
+    <rtept lat="-55.036824" lon="-65.558805">
+      <name>Tier1A_L21_E</name>
+      <desc>Tier1A_L21 (forward, hdg 72.3°T, depth ~184 m)</desc>
+    </rtept>
+    <rtept lat="-55.036822" lon="-65.571162">
+      <name>Tier1A_L22_S</name>
+      <desc>Tier1A_L22 (reverse, hdg 252.3°T, depth ~181 m)</desc>
+    </rtept>
+    <rtept lat="-55.039018" lon="-65.583178">
+      <name>Tier1A_L22_E</name>
+      <desc>Tier1A_L22 (reverse, hdg 252.3°T, depth ~181 m)</desc>
+    </rtept>
+  </rte>
+  <rte>
+    <name>Tier 1B Contour-Parallel Sonar Survey Route</name>
+    <desc>27 lines at 240 m effective spacing; heading 64.3°T; AUV effort ~11.9 h</desc>
+    <rtept lat="-55.075001" lon="-65.442658">
+      <name>Tier1B_L01_S</name>
+      <desc>Tier1B_L01 (forward, hdg 64.3°T, depth ~337 m)</desc>
+    </rtept>
+    <rtept lat="-55.073804" lon="-65.438318">
+      <name>Tier1B_L01_E</name>
+      <desc>Tier1B_L01 (forward, hdg 64.3°T, depth ~337 m)</desc>
+    </rtept>
+    <rtept lat="-55.071412" lon="-65.438318">
+      <name>Tier1B_L02_S</name>
+      <desc>Tier1B_L02 (reverse, hdg 244.3°T, depth ~328 m)</desc>
+    </rtept>
+    <rtept lat="-55.075003" lon="-65.451337">
+      <name>Tier1B_L02_E</name>
+      <desc>Tier1B_L02 (reverse, hdg 244.3°T, depth ~328 m)</desc>
+    </rtept>
+    <rtept lat="-55.075003" lon="-65.460017">
+      <name>Tier1B_L03_S</name>
+      <desc>Tier1B_L03 (forward, hdg 64.3°T, depth ~323 m)</desc>
+    </rtept>
+    <rtept lat="-55.069020" lon="-65.438318">
+      <name>Tier1B_L03_E</name>
+      <desc>Tier1B_L03 (forward, hdg 64.3°T, depth ~323 m)</desc>
+    </rtept>
+    <rtept lat="-55.066628" lon="-65.438318">
+      <name>Tier1B_L04_S</name>
+      <desc>Tier1B_L04 (reverse, hdg 244.3°T, depth ~319 m)</desc>
+    </rtept>
+    <rtept lat="-55.075004" lon="-65.468697">
+      <name>Tier1B_L04_E</name>
+      <desc>Tier1B_L04 (reverse, hdg 244.3°T, depth ~319 m)</desc>
+    </rtept>
+    <rtept lat="-55.075003" lon="-65.477376">
+      <name>Tier1B_L05_S</name>
+      <desc>Tier1B_L05 (forward, hdg 64.3°T, depth ~313 m)</desc>
+    </rtept>
+    <rtept lat="-55.064236" lon="-65.438318">
+      <name>Tier1B_L05_E</name>
+      <desc>Tier1B_L05 (forward, hdg 64.3°T, depth ~313 m)</desc>
+    </rtept>
+    <rtept lat="-55.061844" lon="-65.438318">
+      <name>Tier1B_L06_S</name>
+      <desc>Tier1B_L06 (reverse, hdg 244.3°T, depth ~307 m)</desc>
+    </rtept>
+    <rtept lat="-55.075003" lon="-65.486056">
+      <name>Tier1B_L06_E</name>
+      <desc>Tier1B_L06 (reverse, hdg 244.3°T, depth ~307 m)</desc>
+    </rtept>
+    <rtept lat="-55.075001" lon="-65.494736">
+      <name>Tier1B_L07_S</name>
+      <desc>Tier1B_L07 (forward, hdg 64.3°T, depth ~301 m)</desc>
+    </rtept>
+    <rtept lat="-55.059452" lon="-65.438318">
+      <name>Tier1B_L07_E</name>
+      <desc>Tier1B_L07 (forward, hdg 64.3°T, depth ~301 m)</desc>
+    </rtept>
+    <rtept lat="-55.057060" lon="-65.438318">
+      <name>Tier1B_L08_S</name>
+      <desc>Tier1B_L08 (reverse, hdg 244.3°T, depth ~294 m)</desc>
+    </rtept>
+    <rtept lat="-55.073802" lon="-65.499065">
+      <name>Tier1B_L08_E</name>
+      <desc>Tier1B_L08 (reverse, hdg 244.3°T, depth ~294 m)</desc>
+    </rtept>
+    <rtept lat="-55.071411" lon="-65.499065">
+      <name>Tier1B_L09_S</name>
+      <desc>Tier1B_L09 (forward, hdg 64.3°T, depth ~288 m)</desc>
+    </rtept>
+    <rtept lat="-55.054668" lon="-65.438318">
+      <name>Tier1B_L09_E</name>
+      <desc>Tier1B_L09 (forward, hdg 64.3°T, depth ~288 m)</desc>
+    </rtept>
+    <rtept lat="-55.052276" lon="-65.438318">
+      <name>Tier1B_L10_S</name>
+      <desc>Tier1B_L10 (reverse, hdg 244.3°T, depth ~282 m)</desc>
+    </rtept>
+    <rtept lat="-55.069020" lon="-65.499065">
+      <name>Tier1B_L10_E</name>
+      <desc>Tier1B_L10 (reverse, hdg 244.3°T, depth ~282 m)</desc>
+    </rtept>
+    <rtept lat="-55.066629" lon="-65.499065">
+      <name>Tier1B_L11_S</name>
+      <desc>Tier1B_L11 (forward, hdg 64.3°T, depth ~276 m)</desc>
+    </rtept>
+    <rtept lat="-55.049883" lon="-65.438318">
+      <name>Tier1B_L11_E</name>
+      <desc>Tier1B_L11 (forward, hdg 64.3°T, depth ~276 m)</desc>
+    </rtept>
+    <rtept lat="-55.047491" lon="-65.438318">
+      <name>Tier1B_L12_S</name>
+      <desc>Tier1B_L12 (reverse, hdg 244.3°T, depth ~269 m)</desc>
+    </rtept>
+    <rtept lat="-55.064237" lon="-65.499065">
+      <name>Tier1B_L12_E</name>
+      <desc>Tier1B_L12 (reverse, hdg 244.3°T, depth ~269 m)</desc>
+    </rtept>
+    <rtept lat="-55.061846" lon="-65.499065">
+      <name>Tier1B_L13_S</name>
+      <desc>Tier1B_L13 (forward, hdg 64.3°T, depth ~263 m)</desc>
+    </rtept>
+    <rtept lat="-55.045099" lon="-65.438318">
+      <name>Tier1B_L13_E</name>
+      <desc>Tier1B_L13 (forward, hdg 64.3°T, depth ~263 m)</desc>
+    </rtept>
+    <rtept lat="-55.042707" lon="-65.438318">
+      <name>Tier1B_L14_S</name>
+      <desc>Tier1B_L14 (reverse, hdg 244.3°T, depth ~257 m)</desc>
+    </rtept>
+    <rtept lat="-55.059455" lon="-65.499065">
+      <name>Tier1B_L14_E</name>
+      <desc>Tier1B_L14 (reverse, hdg 244.3°T, depth ~257 m)</desc>
+    </rtept>
+    <rtept lat="-55.057064" lon="-65.499065">
+      <name>Tier1B_L15_S</name>
+      <desc>Tier1B_L15 (forward, hdg 64.3°T, depth ~251 m)</desc>
+    </rtept>
+    <rtept lat="-55.040315" lon="-65.438318">
+      <name>Tier1B_L15_E</name>
+      <desc>Tier1B_L15 (forward, hdg 64.3°T, depth ~251 m)</desc>
+    </rtept>
+    <rtept lat="-55.037923" lon="-65.438318">
+      <name>Tier1B_L16_S</name>
+      <desc>Tier1B_L16 (reverse, hdg 244.3°T, depth ~245 m)</desc>
+    </rtept>
+    <rtept lat="-55.054673" lon="-65.499065">
+      <name>Tier1B_L16_E</name>
+      <desc>Tier1B_L16 (reverse, hdg 244.3°T, depth ~245 m)</desc>
+    </rtept>
+    <rtept lat="-55.052282" lon="-65.499065">
+      <name>Tier1B_L17_S</name>
+      <desc>Tier1B_L17 (forward, hdg 64.3°T, depth ~239 m)</desc>
+    </rtept>
+    <rtept lat="-55.035531" lon="-65.438318">
+      <name>Tier1B_L17_E</name>
+      <desc>Tier1B_L17 (forward, hdg 64.3°T, depth ~239 m)</desc>
+    </rtept>
+    <rtept lat="-55.033139" lon="-65.438318">
+      <name>Tier1B_L18_S</name>
+      <desc>Tier1B_L18 (reverse, hdg 244.3°T, depth ~232 m)</desc>
+    </rtept>
+    <rtept lat="-55.049891" lon="-65.499065">
+      <name>Tier1B_L18_E</name>
+      <desc>Tier1B_L18 (reverse, hdg 244.3°T, depth ~232 m)</desc>
+    </rtept>
+    <rtept lat="-55.047500" lon="-65.499065">
+      <name>Tier1B_L19_S</name>
+      <desc>Tier1B_L19 (forward, hdg 64.3°T, depth ~226 m)</desc>
+    </rtept>
+    <rtept lat="-55.030747" lon="-65.438318">
+      <name>Tier1B_L19_E</name>
+      <desc>Tier1B_L19 (forward, hdg 64.3°T, depth ~226 m)</desc>
+    </rtept>
+    <rtept lat="-55.028355" lon="-65.438318">
+      <name>Tier1B_L20_S</name>
+      <desc>Tier1B_L20 (reverse, hdg 244.3°T, depth ~219 m)</desc>
+    </rtept>
+    <rtept lat="-55.045109" lon="-65.499065">
+      <name>Tier1B_L20_E</name>
+      <desc>Tier1B_L20 (reverse, hdg 244.3°T, depth ~219 m)</desc>
+    </rtept>
+    <rtept lat="-55.042718" lon="-65.499065">
+      <name>Tier1B_L21_S</name>
+      <desc>Tier1B_L21 (forward, hdg 64.3°T, depth ~212 m)</desc>
+    </rtept>
+    <rtept lat="-55.025963" lon="-65.438318">
+      <name>Tier1B_L21_E</name>
+      <desc>Tier1B_L21 (forward, hdg 64.3°T, depth ~212 m)</desc>
+    </rtept>
+    <rtept lat="-55.025911" lon="-65.446792">
+      <name>Tier1B_L22_S</name>
+      <desc>Tier1B_L22 (reverse, hdg 244.3°T, depth ~205 m)</desc>
+    </rtept>
+    <rtept lat="-55.040327" lon="-65.499065">
+      <name>Tier1B_L22_E</name>
+      <desc>Tier1B_L22 (reverse, hdg 244.3°T, depth ~205 m)</desc>
+    </rtept>
+    <rtept lat="-55.037936" lon="-65.499065">
+      <name>Tier1B_L23_S</name>
+      <desc>Tier1B_L23 (forward, hdg 64.3°T, depth ~197 m)</desc>
+    </rtept>
+    <rtept lat="-55.025912" lon="-65.455461">
+      <name>Tier1B_L23_E</name>
+      <desc>Tier1B_L23 (forward, hdg 64.3°T, depth ~197 m)</desc>
+    </rtept>
+    <rtept lat="-55.025913" lon="-65.464130">
+      <name>Tier1B_L24_S</name>
+      <desc>Tier1B_L24 (reverse, hdg 244.3°T, depth ~189 m)</desc>
+    </rtept>
+    <rtept lat="-55.035545" lon="-65.499065">
+      <name>Tier1B_L24_E</name>
+      <desc>Tier1B_L24 (reverse, hdg 244.3°T, depth ~189 m)</desc>
+    </rtept>
+    <rtept lat="-55.033154" lon="-65.499065">
+      <name>Tier1B_L25_S</name>
+      <desc>Tier1B_L25 (forward, hdg 64.3°T, depth ~182 m)</desc>
+    </rtept>
+    <rtept lat="-55.025913" lon="-65.472799">
+      <name>Tier1B_L25_E</name>
+      <desc>Tier1B_L25 (forward, hdg 64.3°T, depth ~182 m)</desc>
+    </rtept>
+    <rtept lat="-55.025912" lon="-65.481468">
+      <name>Tier1B_L26_S</name>
+      <desc>Tier1B_L26 (reverse, hdg 244.3°T, depth ~175 m)</desc>
+    </rtept>
+    <rtept lat="-55.030763" lon="-65.499065">
+      <name>Tier1B_L26_E</name>
+      <desc>Tier1B_L26 (reverse, hdg 244.3°T, depth ~175 m)</desc>
+    </rtept>
+    <rtept lat="-55.028372" lon="-65.499065">
+      <name>Tier1B_L27_S</name>
+      <desc>Tier1B_L27 (forward, hdg 64.3°T, depth ~170 m)</desc>
+    </rtept>
+    <rtept lat="-55.025911" lon="-65.490137">
+      <name>Tier1B_L27_E</name>
+      <desc>Tier1B_L27 (forward, hdg 64.3°T, depth ~170 m)</desc>
+    </rtept>
+  </rte>
+</gpx>

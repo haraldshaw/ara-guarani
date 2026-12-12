@@ -1,0 +1,6 @@
+landmark_key,landmark,lat,lon,decl_ppigrf_deg_e,decl_potential_deg_e,abs_diff_deg
+ushuaia,Base Naval Ushuaia,-54.80731,-68.30841,15.83361,15.83361,0.00000
+isla_nueva_center,Isla Nueva (centroid),-55.23060,-66.57214,14.78480,14.78480,0.00000
+cabo_hall,Cabo Hall,-54.94702,-65.55585,13.95686,13.95686,0.00000
+cabo_buen_suceso,Cabo Buen Suceso,-54.94043,-65.39340,13.83840,13.83840,0.00000
+isla_de_los_estados_e,Isla de los Estados (Cabo San Juan / E coast),-54.73333,-63.73333,12.55924,12.55924,0.00000

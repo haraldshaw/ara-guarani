@@ -1,0 +1,1574 @@
+{
+  "type": "FeatureCollection",
+  "name": "ARA Guarani Tier 1A & 1B Contour-Parallel Sonar Survey Lines",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L01",
+        "line_number": 1,
+        "direction": "forward",
+        "line_heading_deg": 72.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 0.4147,
+        "mean_depth_m": 283.9,
+        "start_lat": -55.072275,
+        "start_lon": -65.505249,
+        "end_lat": -55.071141,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.505249,
+            -55.072275
+          ],
+          [
+            -65.499065,
+            -55.071141
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L02",
+        "line_number": 2,
+        "direction": "reverse",
+        "line_heading_deg": 252.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 1.2441,
+        "mean_depth_m": 277.7,
+        "start_lat": -55.068878,
+        "start_lon": -65.499065,
+        "end_lat": -55.072278,
+        "end_lon": -65.517617
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.068878
+          ],
+          [
+            -65.517617,
+            -55.072278
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L03",
+        "line_number": 3,
+        "direction": "forward",
+        "line_heading_deg": 72.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 2.0735,
+        "mean_depth_m": 271.8,
+        "start_lat": -55.072279,
+        "start_lon": -65.529985,
+        "end_lat": -55.066615,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.529985,
+            -55.072279
+          ],
+          [
+            -65.499065,
+            -55.066615
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L04",
+        "line_number": 4,
+        "direction": "reverse",
+        "line_heading_deg": 252.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 2.9029,
+        "mean_depth_m": 266.0,
+        "start_lat": -55.064351,
+        "start_lon": -65.499065,
+        "end_lat": -55.07228,
+        "end_lon": -65.542353
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.064351
+          ],
+          [
+            -65.542353,
+            -55.07228
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L05",
+        "line_number": 5,
+        "direction": "forward",
+        "line_heading_deg": 72.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 3.7323,
+        "mean_depth_m": 260.4,
+        "start_lat": -55.072279,
+        "start_lon": -65.554721,
+        "end_lat": -55.062088,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.554721,
+            -55.072279
+          ],
+          [
+            -65.499065,
+            -55.062088
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L06",
+        "line_number": 6,
+        "direction": "reverse",
+        "line_heading_deg": 252.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 4.5617,
+        "mean_depth_m": 255.4,
+        "start_lat": -55.059825,
+        "start_lon": -65.499065,
+        "end_lat": -55.072277,
+        "end_lon": -65.567089
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.059825
+          ],
+          [
+            -65.567089,
+            -55.072277
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L07",
+        "line_number": 7,
+        "direction": "forward",
+        "line_heading_deg": 72.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 5.3911,
+        "mean_depth_m": 250.7,
+        "start_lat": -55.072274,
+        "start_lon": -65.579457,
+        "end_lat": -55.057562,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.579457,
+            -55.072274
+          ],
+          [
+            -65.499065,
+            -55.057562
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L08",
+        "line_number": 8,
+        "direction": "reverse",
+        "line_heading_deg": 252.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 5.6408,
+        "mean_depth_m": 246.5,
+        "start_lat": -55.055299,
+        "start_lon": -65.499065,
+        "end_lat": -55.070691,
+        "end_lon": -65.583178
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.055299
+          ],
+          [
+            -65.583178,
+            -55.070691
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L09",
+        "line_number": 9,
+        "direction": "forward",
+        "line_heading_deg": 72.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 5.6411,
+        "mean_depth_m": 242.3,
+        "start_lat": -55.068429,
+        "start_lon": -65.583178,
+        "end_lat": -55.053035,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.583178,
+            -55.068429
+          ],
+          [
+            -65.499065,
+            -55.053035
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L10",
+        "line_number": 10,
+        "direction": "reverse",
+        "line_heading_deg": 252.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 5.6415,
+        "mean_depth_m": 237.7,
+        "start_lat": -55.050772,
+        "start_lon": -65.499065,
+        "end_lat": -55.066166,
+        "end_lon": -65.583178
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.050772
+          ],
+          [
+            -65.583178,
+            -55.066166
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L11",
+        "line_number": 11,
+        "direction": "forward",
+        "line_heading_deg": 72.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 5.6418,
+        "mean_depth_m": 232.9,
+        "start_lat": -55.063904,
+        "start_lon": -65.583178,
+        "end_lat": -55.048509,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.583178,
+            -55.063904
+          ],
+          [
+            -65.499065,
+            -55.048509
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L12",
+        "line_number": 12,
+        "direction": "reverse",
+        "line_heading_deg": 252.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 5.6421,
+        "mean_depth_m": 227.8,
+        "start_lat": -55.046246,
+        "start_lon": -65.499065,
+        "end_lat": -55.061642,
+        "end_lon": -65.583178
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.046246
+          ],
+          [
+            -65.583178,
+            -55.061642
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L13",
+        "line_number": 13,
+        "direction": "forward",
+        "line_heading_deg": 72.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 5.6424,
+        "mean_depth_m": 222.5,
+        "start_lat": -55.059379,
+        "start_lon": -65.583178,
+        "end_lat": -55.043982,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.583178,
+            -55.059379
+          ],
+          [
+            -65.499065,
+            -55.043982
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L14",
+        "line_number": 14,
+        "direction": "reverse",
+        "line_heading_deg": 252.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 5.6427,
+        "mean_depth_m": 217.0,
+        "start_lat": -55.041719,
+        "start_lon": -65.499065,
+        "end_lat": -55.057117,
+        "end_lon": -65.583178
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.041719
+          ],
+          [
+            -65.583178,
+            -55.057117
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L15",
+        "line_number": 15,
+        "direction": "forward",
+        "line_heading_deg": 72.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 5.643,
+        "mean_depth_m": 211.3,
+        "start_lat": -55.054854,
+        "start_lon": -65.583178,
+        "end_lat": -55.039456,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.583178,
+            -55.054854
+          ],
+          [
+            -65.499065,
+            -55.039456
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L16",
+        "line_number": 16,
+        "direction": "reverse",
+        "line_heading_deg": 252.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 5.6434,
+        "mean_depth_m": 205.4,
+        "start_lat": -55.037193,
+        "start_lon": -65.499065,
+        "end_lat": -55.052592,
+        "end_lon": -65.583178
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.037193
+          ],
+          [
+            -65.583178,
+            -55.052592
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L17",
+        "line_number": 17,
+        "direction": "forward",
+        "line_heading_deg": 72.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 4.9515,
+        "mean_depth_m": 200.3,
+        "start_lat": -55.05033,
+        "start_lon": -65.583178,
+        "end_lat": -55.036821,
+        "end_lon": -65.509378
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.583178,
+            -55.05033
+          ],
+          [
+            -65.509378,
+            -55.036821
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L18",
+        "line_number": 18,
+        "direction": "reverse",
+        "line_heading_deg": 252.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 4.1225,
+        "mean_depth_m": 195.7,
+        "start_lat": -55.036824,
+        "start_lon": -65.521734,
+        "end_lat": -55.048067,
+        "end_lon": -65.583178
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.521734,
+            -55.036824
+          ],
+          [
+            -65.583178,
+            -55.048067
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L19",
+        "line_number": 19,
+        "direction": "forward",
+        "line_heading_deg": 72.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 3.2934,
+        "mean_depth_m": 191.6,
+        "start_lat": -55.045805,
+        "start_lon": -65.583178,
+        "end_lat": -55.036825,
+        "end_lon": -65.534091
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.583178,
+            -55.045805
+          ],
+          [
+            -65.534091,
+            -55.036825
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L20",
+        "line_number": 20,
+        "direction": "reverse",
+        "line_heading_deg": 252.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 2.4643,
+        "mean_depth_m": 187.8,
+        "start_lat": -55.036825,
+        "start_lon": -65.546448,
+        "end_lat": -55.043543,
+        "end_lon": -65.583178
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.546448,
+            -55.036825
+          ],
+          [
+            -65.583178,
+            -55.043543
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L21",
+        "line_number": 21,
+        "direction": "forward",
+        "line_heading_deg": 72.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 1.6352,
+        "mean_depth_m": 184.2,
+        "start_lat": -55.04128,
+        "start_lon": -65.583178,
+        "end_lat": -55.036824,
+        "end_lon": -65.558805
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.583178,
+            -55.04128
+          ],
+          [
+            -65.558805,
+            -55.036824
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "line_id": "Tier1A_L22",
+        "line_number": 22,
+        "direction": "reverse",
+        "line_heading_deg": 252.32,
+        "contour_heading_deg": 72.32,
+        "bathymetric_gradient_az_deg": 342.32,
+        "spacing_m": 240.0,
+        "length_km": 0.8061,
+        "mean_depth_m": 180.8,
+        "start_lat": -55.036822,
+        "start_lon": -65.571162,
+        "end_lat": -55.039018,
+        "end_lon": -65.583178
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.571162,
+            -55.036822
+          ],
+          [
+            -65.583178,
+            -55.039018
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L01",
+        "line_number": 1,
+        "direction": "forward",
+        "line_heading_deg": 64.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 0.3076,
+        "mean_depth_m": 336.7,
+        "start_lat": -55.075001,
+        "start_lon": -65.442658,
+        "end_lat": -55.073804,
+        "end_lon": -65.438318
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.442658,
+            -55.075001
+          ],
+          [
+            -65.438318,
+            -55.073804
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L02",
+        "line_number": 2,
+        "direction": "reverse",
+        "line_heading_deg": 244.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 0.9227,
+        "mean_depth_m": 328.2,
+        "start_lat": -55.071412,
+        "start_lon": -65.438318,
+        "end_lat": -55.075003,
+        "end_lon": -65.451337
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.438318,
+            -55.071412
+          ],
+          [
+            -65.451337,
+            -55.075003
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L03",
+        "line_number": 3,
+        "direction": "forward",
+        "line_heading_deg": 64.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 1.5379,
+        "mean_depth_m": 323.0,
+        "start_lat": -55.075003,
+        "start_lon": -65.460017,
+        "end_lat": -55.06902,
+        "end_lon": -65.438318
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.460017,
+            -55.075003
+          ],
+          [
+            -65.438318,
+            -55.06902
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L04",
+        "line_number": 4,
+        "direction": "reverse",
+        "line_heading_deg": 244.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 2.153,
+        "mean_depth_m": 318.8,
+        "start_lat": -55.066628,
+        "start_lon": -65.438318,
+        "end_lat": -55.075004,
+        "end_lon": -65.468697
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.438318,
+            -55.066628
+          ],
+          [
+            -65.468697,
+            -55.075004
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L05",
+        "line_number": 5,
+        "direction": "forward",
+        "line_heading_deg": 64.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 2.7682,
+        "mean_depth_m": 313.2,
+        "start_lat": -55.075003,
+        "start_lon": -65.477376,
+        "end_lat": -55.064236,
+        "end_lon": -65.438318
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.477376,
+            -55.075003
+          ],
+          [
+            -65.438318,
+            -55.064236
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L06",
+        "line_number": 6,
+        "direction": "reverse",
+        "line_heading_deg": 244.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 3.3833,
+        "mean_depth_m": 307.0,
+        "start_lat": -55.061844,
+        "start_lon": -65.438318,
+        "end_lat": -55.075003,
+        "end_lon": -65.486056
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.438318,
+            -55.061844
+          ],
+          [
+            -65.486056,
+            -55.075003
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L07",
+        "line_number": 7,
+        "direction": "forward",
+        "line_heading_deg": 64.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 3.9985,
+        "mean_depth_m": 300.6,
+        "start_lat": -55.075001,
+        "start_lon": -65.494736,
+        "end_lat": -55.059452,
+        "end_lon": -65.438318
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.494736,
+            -55.075001
+          ],
+          [
+            -65.438318,
+            -55.059452
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L08",
+        "line_number": 8,
+        "direction": "reverse",
+        "line_heading_deg": 244.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 4.3055,
+        "mean_depth_m": 294.3,
+        "start_lat": -55.05706,
+        "start_lon": -65.438318,
+        "end_lat": -55.073802,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.438318,
+            -55.05706
+          ],
+          [
+            -65.499065,
+            -55.073802
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L09",
+        "line_number": 9,
+        "direction": "forward",
+        "line_heading_deg": 64.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 4.3057,
+        "mean_depth_m": 288.3,
+        "start_lat": -55.071411,
+        "start_lon": -65.499065,
+        "end_lat": -55.054668,
+        "end_lon": -65.438318
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.071411
+          ],
+          [
+            -65.438318,
+            -55.054668
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L10",
+        "line_number": 10,
+        "direction": "reverse",
+        "line_heading_deg": 244.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 4.306,
+        "mean_depth_m": 282.1,
+        "start_lat": -55.052276,
+        "start_lon": -65.438318,
+        "end_lat": -55.06902,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.438318,
+            -55.052276
+          ],
+          [
+            -65.499065,
+            -55.06902
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L11",
+        "line_number": 11,
+        "direction": "forward",
+        "line_heading_deg": 64.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 4.3063,
+        "mean_depth_m": 275.7,
+        "start_lat": -55.066629,
+        "start_lon": -65.499065,
+        "end_lat": -55.049883,
+        "end_lon": -65.438318
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.066629
+          ],
+          [
+            -65.438318,
+            -55.049883
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L12",
+        "line_number": 12,
+        "direction": "reverse",
+        "line_heading_deg": 244.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 4.3065,
+        "mean_depth_m": 269.2,
+        "start_lat": -55.047491,
+        "start_lon": -65.438318,
+        "end_lat": -55.064237,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.438318,
+            -55.047491
+          ],
+          [
+            -65.499065,
+            -55.064237
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L13",
+        "line_number": 13,
+        "direction": "forward",
+        "line_heading_deg": 64.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 4.3068,
+        "mean_depth_m": 262.9,
+        "start_lat": -55.061846,
+        "start_lon": -65.499065,
+        "end_lat": -55.045099,
+        "end_lon": -65.438318
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.061846
+          ],
+          [
+            -65.438318,
+            -55.045099
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L14",
+        "line_number": 14,
+        "direction": "reverse",
+        "line_heading_deg": 244.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 4.307,
+        "mean_depth_m": 256.6,
+        "start_lat": -55.042707,
+        "start_lon": -65.438318,
+        "end_lat": -55.059455,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.438318,
+            -55.042707
+          ],
+          [
+            -65.499065,
+            -55.059455
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L15",
+        "line_number": 15,
+        "direction": "forward",
+        "line_heading_deg": 64.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 4.3073,
+        "mean_depth_m": 250.6,
+        "start_lat": -55.057064,
+        "start_lon": -65.499065,
+        "end_lat": -55.040315,
+        "end_lon": -65.438318
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.057064
+          ],
+          [
+            -65.438318,
+            -55.040315
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L16",
+        "line_number": 16,
+        "direction": "reverse",
+        "line_heading_deg": 244.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 4.3075,
+        "mean_depth_m": 244.7,
+        "start_lat": -55.037923,
+        "start_lon": -65.438318,
+        "end_lat": -55.054673,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.438318,
+            -55.037923
+          ],
+          [
+            -65.499065,
+            -55.054673
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L17",
+        "line_number": 17,
+        "direction": "forward",
+        "line_heading_deg": 64.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 4.3078,
+        "mean_depth_m": 238.6,
+        "start_lat": -55.052282,
+        "start_lon": -65.499065,
+        "end_lat": -55.035531,
+        "end_lon": -65.438318
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.052282
+          ],
+          [
+            -65.438318,
+            -55.035531
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L18",
+        "line_number": 18,
+        "direction": "reverse",
+        "line_heading_deg": 244.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 4.3081,
+        "mean_depth_m": 232.5,
+        "start_lat": -55.033139,
+        "start_lon": -65.438318,
+        "end_lat": -55.049891,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.438318,
+            -55.033139
+          ],
+          [
+            -65.499065,
+            -55.049891
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L19",
+        "line_number": 19,
+        "direction": "forward",
+        "line_heading_deg": 64.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 4.3083,
+        "mean_depth_m": 226.0,
+        "start_lat": -55.0475,
+        "start_lon": -65.499065,
+        "end_lat": -55.030747,
+        "end_lon": -65.438318
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.0475
+          ],
+          [
+            -65.438318,
+            -55.030747
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L20",
+        "line_number": 20,
+        "direction": "reverse",
+        "line_heading_deg": 244.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 4.3086,
+        "mean_depth_m": 219.1,
+        "start_lat": -55.028355,
+        "start_lon": -65.438318,
+        "end_lat": -55.045109,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.438318,
+            -55.028355
+          ],
+          [
+            -65.499065,
+            -55.045109
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L21",
+        "line_number": 21,
+        "direction": "forward",
+        "line_heading_deg": 64.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 4.3088,
+        "mean_depth_m": 212.1,
+        "start_lat": -55.042718,
+        "start_lon": -65.499065,
+        "end_lat": -55.025963,
+        "end_lon": -65.438318
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.042718
+          ],
+          [
+            -65.438318,
+            -55.025963
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L22",
+        "line_number": 22,
+        "direction": "reverse",
+        "line_heading_deg": 244.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 3.7077,
+        "mean_depth_m": 204.6,
+        "start_lat": -55.025911,
+        "start_lon": -65.446792,
+        "end_lat": -55.040327,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.446792,
+            -55.025911
+          ],
+          [
+            -65.499065,
+            -55.040327
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L23",
+        "line_number": 23,
+        "direction": "forward",
+        "line_heading_deg": 64.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 3.0929,
+        "mean_depth_m": 196.8,
+        "start_lat": -55.037936,
+        "start_lon": -65.499065,
+        "end_lat": -55.025912,
+        "end_lon": -65.455461
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.037936
+          ],
+          [
+            -65.455461,
+            -55.025912
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L24",
+        "line_number": 24,
+        "direction": "reverse",
+        "line_heading_deg": 244.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 2.478,
+        "mean_depth_m": 189.0,
+        "start_lat": -55.025913,
+        "start_lon": -65.46413,
+        "end_lat": -55.035545,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.46413,
+            -55.025913
+          ],
+          [
+            -65.499065,
+            -55.035545
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L25",
+        "line_number": 25,
+        "direction": "forward",
+        "line_heading_deg": 64.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 1.8631,
+        "mean_depth_m": 181.8,
+        "start_lat": -55.033154,
+        "start_lon": -65.499065,
+        "end_lat": -55.025913,
+        "end_lon": -65.472799
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.033154
+          ],
+          [
+            -65.472799,
+            -55.025913
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L26",
+        "line_number": 26,
+        "direction": "reverse",
+        "line_heading_deg": 244.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 1.2482,
+        "mean_depth_m": 175.2,
+        "start_lat": -55.025912,
+        "start_lon": -65.481468,
+        "end_lat": -55.030763,
+        "end_lon": -65.499065
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.481468,
+            -55.025912
+          ],
+          [
+            -65.499065,
+            -55.030763
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "line_id": "Tier1B_L27",
+        "line_number": 27,
+        "direction": "forward",
+        "line_heading_deg": 64.35,
+        "contour_heading_deg": 64.35,
+        "bathymetric_gradient_az_deg": 334.35,
+        "spacing_m": 240.0,
+        "length_km": 0.6333,
+        "mean_depth_m": 169.5,
+        "start_lat": -55.028372,
+        "start_lon": -65.499065,
+        "end_lat": -55.025911,
+        "end_lon": -65.490137
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -65.499065,
+            -55.028372
+          ],
+          [
+            -65.490137,
+            -55.025911
+          ]
+        ]
+      }
+    }
+  ]
+}

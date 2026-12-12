@@ -1,0 +1,218 @@
+{
+  "type": "FeatureCollection",
+  "name": "ARA Guarani Priority Sonar Search Boxes",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1A",
+        "name": "Cabo Hall\u2013CBS Convergence Core \u2014 Outer Shelf / Break",
+        "lat_min": -55.072273,
+        "lat_max": -55.036818,
+        "lon_min": -65.583178,
+        "lon_max": -65.499065,
+        "center_lat": -55.054545,
+        "center_lon": -65.541121,
+        "ocean_area_km2": 21.216395,
+        "depth_min_m": 177.365982,
+        "depth_median_m": 229.076447,
+        "depth_max_m": 286.930115,
+        "slope_median_deg": 1.189186,
+        "multibeam_mapped_pct": 0.0,
+        "poc": 0.123029,
+        "mean_pod": 0.9,
+        "pos": 0.110726,
+        "trackline_km": 88.401646,
+        "auv_survey_hours": 11.933267,
+        "ship_mbes_hours": 2.593601,
+        "rationale": "Tier 1A (21.2 km\u00b2, 11.9 h AUV SSS): captures 12.3% POC at mean POD 0.90 (POS 11.1%); seabed 177\u2013287 m (median 229 m, slope 1.2\u00b0); public multibeam coverage 0.0%."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -65.583178,
+              -55.072273
+            ],
+            [
+              -65.499065,
+              -55.072273
+            ],
+            [
+              -65.499065,
+              -55.036818
+            ],
+            [
+              -65.583178,
+              -55.036818
+            ],
+            [
+              -65.583178,
+              -55.072273
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 1B",
+        "name": "Cabo Hall\u2013CBS E Flank (5.8 km) \u2014 Outer Shelf / Break",
+        "lat_min": -55.075,
+        "lat_max": -55.025909,
+        "lon_min": -65.499065,
+        "lon_max": -65.438318,
+        "center_lat": -55.050455,
+        "center_lon": -65.468692,
+        "ocean_area_km2": 21.218562,
+        "depth_min_m": 164.513245,
+        "depth_median_m": 255.237602,
+        "depth_max_m": 340.382141,
+        "slope_median_deg": 1.546321,
+        "multibeam_mapped_pct": 0.0,
+        "poc": 0.087844,
+        "mean_pod": 0.9,
+        "pos": 0.07906,
+        "trackline_km": 88.410677,
+        "auv_survey_hours": 11.934487,
+        "ship_mbes_hours": 2.358663,
+        "rationale": "Tier 1B (21.2 km\u00b2, 11.9 h AUV SSS): captures 8.8% POC at mean POD 0.90 (POS 7.9%); seabed 165\u2013340 m (median 255 m, slope 1.5\u00b0); public multibeam coverage 0.0%."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -65.499065,
+              -55.075
+            ],
+            [
+              -65.438318,
+              -55.075
+            ],
+            [
+              -65.438318,
+              -55.025909
+            ],
+            [
+              -65.499065,
+              -55.025909
+            ],
+            [
+              -65.499065,
+              -55.075
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 2",
+        "name": "Cabo Hall\u2013CBS N Flank (5.0 km) \u2014 Inner Shelf",
+        "lat_min": -55.036818,
+        "lat_max": -55.001364,
+        "lon_min": -65.583178,
+        "lon_max": -65.499065,
+        "center_lat": -55.019091,
+        "center_lon": -65.541121,
+        "ocean_area_km2": 21.235179,
+        "depth_min_m": 106.461281,
+        "depth_median_m": 139.236984,
+        "depth_max_m": 198.14299,
+        "slope_median_deg": 1.199372,
+        "multibeam_mapped_pct": 0.0,
+        "poc": 0.063988,
+        "mean_pod": 0.9,
+        "pos": 0.05759,
+        "trackline_km": 88.479911,
+        "auv_survey_hours": 11.943832,
+        "ship_mbes_hours": 4.236633,
+        "rationale": "Tier 2 (21.2 km\u00b2, 11.9 h AUV SSS): captures 6.4% POC at mean POD 0.90 (POS 5.8%); seabed 106\u2013198 m (median 139 m, slope 1.2\u00b0); public multibeam coverage 0.0%."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -65.583178,
+              -55.036818
+            ],
+            [
+              -65.499065,
+              -55.036818
+            ],
+            [
+              -65.499065,
+              -55.001364
+            ],
+            [
+              -65.583178,
+              -55.001364
+            ],
+            [
+              -65.583178,
+              -55.036818
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tier": "Tier 3",
+        "name": "Cabo Hall\u2013CBS W Flank (3.8 km) \u2014 Outer Shelf / Break",
+        "lat_min": -55.080455,
+        "lat_max": -55.031364,
+        "lon_min": -65.643925,
+        "lon_max": -65.583178,
+        "center_lat": -55.055909,
+        "center_lon": -65.613551,
+        "ocean_area_km2": 21.215672,
+        "depth_min_m": 134.606491,
+        "depth_median_m": 206.702728,
+        "depth_max_m": 256.576324,
+        "slope_median_deg": 1.094984,
+        "multibeam_mapped_pct": 0.0,
+        "poc": 0.062404,
+        "mean_pod": 0.9,
+        "pos": 0.056164,
+        "trackline_km": 88.398633,
+        "auv_survey_hours": 11.932861,
+        "ship_mbes_hours": 2.929228,
+        "rationale": "Tier 3 (21.2 km\u00b2, 11.9 h AUV SSS): captures 6.2% POC at mean POD 0.90 (POS 5.6%); seabed 135\u2013257 m (median 207 m, slope 1.1\u00b0); public multibeam coverage 0.0%."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -65.643925,
+              -55.080455
+            ],
+            [
+              -65.583178,
+              -55.080455
+            ],
+            [
+              -65.583178,
+              -55.031364
+            ],
+            [
+              -65.643925,
+              -55.031364
+            ],
+            [
+              -65.643925,
+              -55.080455
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

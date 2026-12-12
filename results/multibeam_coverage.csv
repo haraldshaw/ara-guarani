@@ -1,0 +1,10 @@
+fix_key,label,evidence_type,convention,lat,lon,in_priority_grid,elevation_m,depth_m,slope_deg,tri_m,has_multibeam,nearest_multibeam_km
+isla_nueva_emergency,10 nm SW of Isla Nueva,radio_position,true,-55.34806,-66.77857,False,,,,,False,
+isla_nueva_emergency,10 nm SW of Isla Nueva,radio_position,1958_magnetic,-55.31406,-66.82420,False,,,,,False,
+cabo_hall_last_contact,7 nm S of Cabo Hall,radio_position,true,-55.06347,-65.55585,True,-241.68959,241.68959,1.08394,0.57346,False,20.11420
+cabo_hall_last_contact,7 nm S of Cabo Hall,radio_position,1958_magnetic,-55.06003,-65.60478,True,-218.77522,218.77522,1.18629,0.62724,False,19.25364
+oil_slick_cbs_sw,8 nm SW of Cabo Buen Suceso (active seabed oil upwelling),oil_slick,true,-55.03443,-65.55725,True,-173.39521,173.39521,1.30762,0.69393,False,23.00564
+oil_slick_cbs_sw,8 nm SW of Cabo Buen Suceso (active seabed oil upwelling),oil_slick,1958_magnetic,-55.00914,-65.59156,True,-138.83064,138.83064,1.64039,0.86742,False,24.91291
+oil_slick_cbs_220,8 nm on 220° from Cabo Buen Suceso (transcription test),oil_slick,true,-55.04229,-65.54238,True,-197.76095,197.76095,1.44773,0.76624,False,22.61404
+oil_slick_cbs_220,8 nm on 220° from Cabo Buen Suceso (transcription test),oil_slick,1958_magnetic,-55.01882,-65.58041,True,-154.81813,154.81813,0.96998,0.51422,False,24.09776
+bnp_62_919_honors,6.5 nm Mv. 161° of Cabo Buen Suceso (B.N.P. 62/919),official_memorial,true,-55.04266,-65.33209,True,-584.62641,584.62641,4.53608,2.40670,False,11.28058
